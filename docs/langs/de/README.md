@@ -16,26 +16,36 @@
 | [Русский](../../../README.md) | [English](../en/README.md) | [Español](../es/README.md) | [中文](../zh/README.md) | [Français](../fr/README.md) | **Deutsch** |
 
 <!-- skeleton-overview:start -->
-Technische Grundlage für unabhängige Composer-Bibliotheken: PSR-4, typisiertes Beispiel, PHPUnit, PHPStan, PHP-CS-Fixer und GitHub Actions. Die Vorlage selbst wird nicht auf Packagist veröffentlicht.
+Technische Grundlage für unabhängige `Composer`-Bibliotheken: `PSR-4`, typisiertes Beispiel, `PHPUnit`, `PHPStan`, `PHP-CS-Fixer` und `GitHub Actions`. Die Vorlage selbst wird nicht auf `Packagist` veröffentlicht.
 <!-- skeleton-overview:end -->
 
 ## Voraussetzungen
 
-Verbraucher: PHP 8.3–8.6. Vollständige Prüfungen: PHP 8.5, Composer 2 und benötigte Entwicklungs-Erweiterungen (DOM, XML, XMLWriter, mbstring, tokenizer, ctype, filter und iconv). Lokale Testabdeckung erfordert Xdebug oder PCOV.
+- Verbraucher: `PHP 8.3–8.6`.
+- Vollständige Prüfungen: `PHP 8.5`, `Composer 2` und benötigte Entwicklungs-Erweiterungen (`DOM`, `XML`, `XMLWriter`, `mbstring`, `tokenizer`, `ctype`, `filter` und `iconv`).
+- Lokale Testabdeckung erfordert `Xdebug` oder `PCOV`.
 
 ## Schnellstart
 
 <!-- skeleton-clone:start -->
+**Neue Bibliothek erstellen?** Folgen Sie der [Schritt-für-Schritt-Anleitung](getting-started.md): Local-first oder GitHub-first, Vorschau, Anwenden, Bereinigung und GitHub-Einstellungen. Die folgenden Befehle prüfen nur die Vorlage selbst.
+
 Klonen Sie die Vorlage, um ihre Infrastruktur zu prüfen; veröffentlichen Sie sie nicht als Paket.
 
 ```bash
+# Repository klonen
 git clone https://github.com/yaleksandr89/php-package-skeleton.git
+
+# Ins Paketverzeichnis wechseln
 cd php-package-skeleton
 ```
 <!-- skeleton-clone:end -->
 
 ```bash
+# Fixierte Versionen installieren
 composer install
+
+# Alle Qualitätsprüfungen ausführen
 composer check
 ```
 
@@ -60,11 +70,10 @@ echo (new Example())->repeat('ab', 3);
 - [Mitwirken](CONTRIBUTING.md)
 - [Sicherheitsrichtlinie](SECURITY.md)
 
-## Rückmeldungen
+## Feedback
 
-- [Fehler](https://github.com/yaleksandr89/php-package-skeleton/issues)
-- [Fragen und Ideen](https://github.com/yaleksandr89/php-package-skeleton/discussions)
-- [Private Meldung von Schwachstellen](https://github.com/yaleksandr89/php-package-skeleton/security/policy)
+- Reproduzierbare Fehler: [GitHub Issues](https://github.com/yaleksandr89/php-package-skeleton/issues).
+- Fragen und Ideen: [GitHub Discussions](https://github.com/yaleksandr89/php-package-skeleton/discussions).
 
 ---
 

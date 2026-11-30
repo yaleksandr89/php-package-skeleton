@@ -1,25 +1,47 @@
 # Entwicklung
 
-Führen Sie die Befehle im Repository-Stamm aus. Versionieren Sie das unter PHP 8.5 erzeugte Composer-Lockfile. CI löst separat aktuelle kompatible Abhängigkeiten unter PHP 8.3–8.6 auf (Linux und Windows). PHPStan zielt auf PHP 8.3. PHPUnit 12 und 13 verwenden denselben Testsatz.
+## Entwicklungsumgebung
 
-PHP-CS-Fixer vorerst unter PHP 8.5 ausführen. Vor einem neuen Paket oder Tool-Update die offizielle Unterstützung des neuesten stabilen PHP unter https://cs.symfony.com/ prüfen; das vollständige Gate erst nach Kompatibilitätsprüfung verschieben. Kein ignore-platform-reqs oder Umgehen der Versionsprüfung des Formatierers.
+Führen Sie Befehle im Repository-Stamm aus.
+
+- Versionieren Sie `composer.lock` in Git; erzeugen Sie die Datei unter `PHP 8.5`.
+- CI löst aktuelle Abhängigkeiten unter `PHP 8.3–8.6` auf `Linux` und `Windows` auf.
+- `PHPStan` zielt auf `PHP 8.3`; `PHPUnit 12` und `PHPUnit 13` nutzen denselben Testsatz.
+
+> [!NOTE]
+> Prüfen Sie vor Tool-Updates die [offizielle PHP-CS-Fixer-Unterstützung](https://cs.symfony.com/) der neuesten stabilen `PHP`-Version. Die vollständige Prüfung läuft derzeit unter `PHP 8.5`. Umgehen Sie die Versionsprüfung nicht und verwenden Sie kein `--ignore-platform-reqs`.
 
 ## Befehle
 
 ```bash
+# Fixierte Versionen installieren
 composer install
+
+# PHPUnit ausführen
 composer test
+
+# PHPStan ausführen
 composer analyse
+
+# Codestil prüfen
 composer cs:check
+
+# Alle Qualitätsprüfungen ausführen
 composer check
 ```
 
-`composer cs:fix` verändert Quellen; `composer coverage` erzeugt lokale Diagnosen in `.build/` und benötigt einen Coverage-Treiber. Andere Befehle prüfen das Projekt; `composer update` verändert Lockfile und vendor. Vendor, .build und Geheimnisse nicht committen. Coverage nicht extern hochladen.
+## Dateien und Prüfungen
 
-Nach dem Ersetzen der Beispiel-API den Consumer-Smoke-Test im CI aktualisieren. Werden Runtime-Abhängigkeiten hinzugefügt, die Repository-Einschränkungen der Consumer-Fixture überprüfen.
+- `composer cs:fix` ändert Quellen; `composer update` ändert `composer.lock` und `vendor/`.
+- `composer coverage` benötigt einen Coverage-Treiber und schreibt den Bericht nach `.build/`. Nicht extern hochladen.
+- Committen Sie weder `vendor/` noch `.build/` oder Geheimnisse.
 
-## Regeln
+Aktualisieren Sie beim Ersetzen von `Example` den Consumer-Smoke-Test in `.github/workflows/ci.yml`. Prüfen Sie bei neuen Laufzeitabhängigkeiten die Repository-Einschränkungen der Consumer-Fixture.
 
-PER-CS 3.1 + PSR-1, strict_types, englische Bezeichner, sinnvolle RU- dann EN-Kommentare, native Typen, explizite Fehler und framework-unabhängiger Kern. Abhängigkeiten und Architektur nur bei tatsächlichem Bedarf. Deterministische Verhaltens-, Fehler- und Regressionstests schreiben.
+## Entwicklungsregeln
 
-[README](README.md) · [Mitwirken](CONTRIBUTING.md)
+- Beachten Sie `PER-CS 3.1` und `PSR-1`; aktivieren Sie `strict_types`.
+- Verwenden Sie native Typen, englische Bezeichner und explizite Fehlerbehandlung.
+- Schreiben Sie sinnvolle Kommentare zuerst auf Russisch (`RU:`), dann gleichbedeutend auf Englisch (`EN:`).
+- Halten Sie den Kern framework-unabhängig; ergänzen Sie Abhängigkeiten und Architektur nur bei Bedarf.
+- Schreiben Sie deterministische Tests für normales Verhalten, Fehler und Regressionen.

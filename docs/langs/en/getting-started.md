@@ -1,38 +1,351 @@
 # Creating a package
 
 <!-- skeleton-only:start -->
-## Local-first (preferred)
+> [!IMPORTANT]
+> Keep this guide outside the new copy or open it in the source repository. Initialization replaces the local guide.
 
-Download the default-branch ZIP from GitHub and extract it into a new empty directory. Do not fork: the future package needs independent history. Run the initializer before development and dependency installation.
+Choose one creation path and one initialization mode. Stop on any error and check the remote URL before pushing. If you choose another default branch, align its name in GitHub, `Git` and `--branch`: the initializer does not rename branches.
+
+## Local-first
+
+> [!NOTE]
+> Local-first is preferred because you can check and adapt the package before creating a remote repository, and its history starts with your own signed commit.
+
+Download the [master ZIP](https://github.com/yaleksandr89/php-package-skeleton/archive/refs/heads/master.zip) and extract it into a new directory named `my-library`. Do not fork: the package needs independent history.
+
+Run the commands below from the parent directory. The initializer works without `.git`, but staging the original files lets you review changes. Never run these commands inside the source template.
+
+```bash
+# Enter the package directory
+cd my-library &&
+# Initialize an independent Git repository
+git init -b master &&
+# Stage the original files for comparison
+git add -- .
+```
 
 ## GitHub-first
 
-On the template page, choose Use this template → Create a new repository and clone the new repository. Ensure a clean checkout; run the initializer before installing dependencies. The new repository has its own identity and history.
+On the [template page](https://github.com/yaleksandr89/php-package-skeleton/generate), select **Use this template → Create a new repository**.
+
+- **Owner:** the new repository owner.
+- **Repository name:** `my-library`.
+- **Visibility:** choose the appropriate visibility.
+- **Include all branches:** `Off`.
+
+Clone the new repository. Make sure the working tree is clean and the current branch is `master`.
+
+```bash
+# Clone the repository
+git clone -o github git@github.com:example-owner/my-library.git &&
+# Enter the package directory
+cd my-library &&
+# Check the working tree
+git status &&
+# Check the current branch
+git branch --show-current
+```
+
+```bash
+# Create an initialization branch
+git switch -c chore/initialize-package
+```
 
 ## Initialization
 
-The initializer asks for GitHub owner, repository name, Composer name, namespace, display name, English description and default branch. It previews the plan by default and writes only on explicit confirmation. It does not invoke Git, Composer or the network. Use a clean copy; on write failure inspect the reported changed files and do not retry over a partial result.
+From the root of the new copy, before installing dependencies, replace `example-owner` and `my-library` with your own values.
+
+Required command-line options:
+
+- `--repo`: new repository name;
+- `--description`: English package description.
+
+Optional overrides:
+
+- `--owner`: GitHub owner (default `yaleksandr89`);
+- `--package`: `Composer` package name (default lowercase `owner/repo`);
+- `--namespace`: root `PHP` namespace (derived from owner/repo);
+- `--display`: display name (derived from repository name);
+- `--branch`: default branch (default `master`).
+
+The initializer invokes no `Git`, `Composer` or network.
+
+> [!WARNING]
+> On a partial write failure, inspect the reported changed files. Do not initialize again over a partial result.
+
+### Preview
 
 ```bash
+# Show options and modes
+php tools/initialize.php --help
+
+# Preview the plan without writing files
+php tools/initialize.php \
+  --owner=example-owner \
+  --repo=my-library \
+  --description="My independent PHP library."
+```
+
+### Apply the plan
+
+```bash
+# Apply the reviewed plan
+php tools/initialize.php \
+  --owner=example-owner \
+  --repo=my-library \
+  --description="My independent PHP library." \
+  --apply
+```
+
+### Interactive mode
+
+Instead of preview and separate apply, use interactive mode. It writes only after you enter `yes`.
+
+```bash
+# Start interactive mode
 php tools/initialize.php
 ```
 
 ## After initialization
 
-Review the diff. Remove the one-time initializer, its tests and template CI check, old cover and remaining template setup instructions in an agreed Git batch. On PHP 8.5 refresh the lockfile and run checks. Replace the example with the actual API and adapt metadata, all six locales, security policy and covers before a public release.
+After `Initialization applied.`, review the changes. The initializer has replaced identifiers and removed the old cover links and template initialization checks from CI.
 
-When changing the owner, review authorship, license attribution and funding. The original owner’s funding links must not be automatically assigned to a different owner.
-<!-- skeleton-only:end -->
+> [!WARNING]
+> Remove the four one-time files only in the derived package. When changing owners, verify authorship, license attribution and funding links; do not claim someone else’s links.
 
 ```bash
-composer update --prefer-dist
-composer check
+# Summarize changes
+git diff --stat
+
+# Check for whitespace errors
+git diff --check
+
+# Review the full diff
+git diff
 ```
 
-## GitHub and first CI
+### Remove template files
 
-<!-- skeleton-only:start -->
-For local-first, the owner initializes Git with master (or the agreed branch), creates a signed commit and an empty GitHub repository without README/license, adds the confirmed remote and pushes. For GitHub-first use the new repository checkout. Settings are not automatically inherited: enable Issues, Discussions, Private vulnerability reporting, dependency graph and push protection where available; configure read-only Actions and allow only actual SHA-pinned actions. After the first green push, protect the default branch: Require signed commits, Require a pull request before merging, Require status checks to pass, Require branches to be up to date before merging; zero approvals for a solo maintainer. Verify PR and manual CI. Enable Template repository only for the template. Set Social preview separately. Do not publish the template or smoke package.
+```bash
+# Remove one-time template files
+git rm -- \
+  tools/initialize.php \
+  tools/test-initializer.php \
+  tools/initialization-map.json \
+  docs/assets/php-package-skeleton-readme-cover.png
+```
+
+Before publishing a real library:
+
+- replace `Example` with the actual API and update its tests and consumer smoke test;
+- refine package metadata;
+- adapt the six documentation locales and security policy;
+- prepare the covers.
+
+### Package checks
+
+On `PHP 8.5`, refresh the lockfile and run all quality checks. The `PHP-CS-Fixer` warning about a newer `PHP` version does not replace compatibility CI.
+
+```bash
+# Check the PHP version
+php -v
+
+# Refresh dependencies and the lockfile
+composer update --prefer-dist &&
+# Run all quality checks
+composer check &&
+# Check for whitespace errors
+git diff --check
+```
+
+### Prepare the commit
+
+```bash
+# Stage changes to tracked files
+git add -u
+
+# Summarize staged changes
+git diff --cached --stat
+
+# Check staged whitespace
+git diff --cached --check
+
+# Review the full staged diff
+git diff --cached
+```
+
+## First commit and push
+
+Local-first: create an empty GitHub repository without README, .gitignore or LICENSE, connect the verified remote and push the signed first commit.
+
+GitHub-first: the remote already exists; push the branch and open a PR to master, merge after green `CI` and check master.
+
+Do not rewrite the initial GitHub commit.
+
+Do not publish the template or temporary smoke package.
+
+### Local-first
+
+After creating an empty GitHub repository, configure available General, Actions and Security settings before the first push; then verify `CI` and rulesets.
+
+```bash
+# Create a signed commit
+git commit -S -m "feat: инициализировать PHP-пакет"
+
+# Connect the remote repository
+git remote add github git@github.com:example-owner/my-library.git
+
+# Verify the remote URL
+git remote -v
+```
+
+```bash
+# Push the branch to GitHub
+git push -u github master
+```
+
+### GitHub-first
+
+```bash
+# Create a signed commit
+git commit -S -m "feat: инициализировать PHP-пакет"
+
+# Verify the remote URL
+git remote -v
+```
+
+```bash
+# Push the branch to GitHub
+git push -u github chore/initialize-package
+```
 <!-- skeleton-only:end -->
 
-[Development](development.md) · [README](README.md)
+## GitHub settings and first CI
+
+`GitHub Template Repository` copies files, not repository settings. Configure branch and tag rules, Actions permissions, Advanced Security, Topics and Social preview yourself. Secrets and Variables are not inherited either; do not copy secrets unnecessarily.
+
+Available settings depend on your plan, visibility and permissions. Set General, Actions and Security before the first push. Add default-branch protection after the first successful CI, using the actual check names.
+
+### General
+
+| Setting | Value |
+| --- | --- |
+| Issues | ON |
+| Discussions | ON |
+| Sponsorships | ON (if funding is configured) |
+| Preserve this repository | ON |
+| Enable release immutability | ON |
+| Wikis | OFF |
+| Projects | OFF |
+| Allow merge commits | ON |
+| Automatically delete head branches | ON |
+| Allow squash merging | OFF |
+| Allow rebase merging | OFF |
+| Allow auto-merge | OFF |
+| Template repository | OFF (derived package); ON (template only) |
+| Topics | Project-specific |
+| Social preview | Project-specific |
+
+### Actions → General
+
+| Setting | Value |
+| --- | --- |
+| Allow OWNER, and select non-OWNER, actions and reusable workflows | ON |
+| Allow actions created by GitHub | OFF |
+| Allow actions by Marketplace verified creators | OFF |
+| Require actions to be pinned to a full-length commit SHA | ON |
+| Check, workflow run, status, artifact and log retention | 90 days |
+| Require approval for all external contributors | ON |
+| Read repository contents and packages permissions | ON |
+| Allow GitHub Actions to create and approve pull requests | OFF |
+
+Allow or block specified actions and reusable workflows (current `CI`):
+
+```text
+actions/checkout@*,
+shivammathur/setup-php@*
+```
+
+### Rulesets
+
+In Settings → Rulesets choose New branch ruleset for the default branch and New tag ruleset for `v*` if using release tags. In Actions select the option naming the actual owner; the values below apply to the current `CI`, not arbitrary new actions.
+
+| Setting | `Protect master` | `Protect release tags` |
+| --- | --- | --- |
+| Enforcement status | Active | Active |
+| Bypass list | Empty | Empty |
+| Target | Default branch | `v*` |
+| Restrict creations | OFF | OFF |
+| Restrict updates | OFF | ON |
+| Restrict deletions | ON | ON |
+| Block force pushes | ON | ON |
+| Require signed commits | ON | — |
+| Require a pull request before merging | ON | — |
+| Required approvals (solo maintainer) | 0 | — |
+| Allowed merge methods | Merge | — |
+| Require status checks to pass | Actual successful checks | — |
+| Require branches to be up to date before merging | ON | — |
+| Require extra approval for unattributed changes | OFF | — |
+| Require linear history | OFF | — |
+| Require merge queue | OFF | — |
+| Require review from Code Owners | OFF | — |
+
+For the current `CI` select the following checks from a successful `GitHub Actions` run.
+
+For tags choose Add target → Include by pattern → `v*`.
+
+```text
+ubuntu-latest / PHP 8.3 / Fresh dependencies
+ubuntu-latest / PHP 8.4 / Fresh dependencies
+ubuntu-latest / PHP 8.5 / Fresh dependencies
+ubuntu-latest / PHP 8.6 / Fresh dependencies
+windows-latest / PHP 8.3 / Fresh dependencies
+windows-latest / PHP 8.4 / Fresh dependencies
+windows-latest / PHP 8.5 / Fresh dependencies
+windows-latest / PHP 8.6 / Fresh dependencies
+Linux / PHP 8.5 / Locked dependencies
+Linux / PHP 8.3 / Consumer install
+```
+
+The template itself also requires these two checks:
+
+```text
+ubuntu-latest / PHP 8.5 / Template initialization
+windows-latest / PHP 8.5 / Template initialization
+```
+
+### Advanced Security
+
+| Setting | Value |
+| --- | --- |
+| Private vulnerability reporting | ON |
+| Dependency graph | ON |
+| Dependabot alerts | ON |
+| Secret Protection | ON |
+| Push protection | ON |
+| Automatic dependency submission | Disabled |
+| Dependabot security updates | OFF |
+| Grouped security updates | OFF |
+| Malware alerts | OFF |
+| AI Scan for repositories | OFF |
+| AI Scan for pull requests | OFF |
+| Scan for AI applications | OFF |
+| Copilot Autofix | OFF |
+| Agentic autofix | OFF |
+| CodeQL analysis | Not configured |
+| Dependabot version updates | Not configured |
+| Check runs failure threshold | High or higher / Only errors |
+
+### Verify CI
+
+After configuring Actions, run **Actions → CI → Run workflow**. Also verify PR and default-branch push CI.
+
+A derived library has 10 jobs:
+
+- 8 — `Fresh dependencies` (`PHP` and OS compatibility);
+- 1 — `Locked dependencies` (installation from the lockfile);
+- 1 — `Consumer install` (library installation without dev dependencies).
+
+Do not require absent jobs. Tags and Releases are an owner decision: for a real release, use a signed annotated tag on a verified SHA and an immutable Release.
+
+The template itself also runs two `Template initialization` jobs. Do not tag, release or publish a temporary smoke package.

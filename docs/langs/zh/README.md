@@ -16,26 +16,36 @@
 | [Русский](../../../README.md) | [English](../en/README.md) | [Español](../es/README.md) | **中文** | [Français](../fr/README.md) | [Deutsch](../de/README.md) |
 
 <!-- skeleton-overview:start -->
-独立 Composer 库的工程基础：PSR-4、类型化示例、PHPUnit、PHPStan、PHP-CS-Fixer 和 GitHub Actions。模板本身不发布到 Packagist。
+独立 `Composer` 库的工程基础：`PSR-4`、类型化示例、`PHPUnit`、`PHPStan`、`PHP-CS-Fixer` 和 `GitHub Actions`。模板本身不发布到 `Packagist`。
 <!-- skeleton-overview:end -->
 
 ## 要求
 
-使用者：PHP 8.3–8.6。完整检查：PHP 8.5、Composer 2 及开发工具所需扩展（DOM、XML、XMLWriter、mbstring、tokenizer、ctype、filter、iconv）。本地覆盖率需要 Xdebug 或 PCOV。
+- 使用者：`PHP 8.3–8.6`。
+- 完整检查：`PHP 8.5`、`Composer 2` 及开发工具所需扩展（`DOM`、`XML`、`XMLWriter`、`mbstring`、`tokenizer`、`ctype`、`filter`、`iconv`）。
+- 本地覆盖率需要 `Xdebug` 或 `PCOV`。
 
 ## 快速开始
 
 <!-- skeleton-clone:start -->
+**创建新库？** 请阅读[分步指南](getting-started.md)：Local-first 或 GitHub-first、预览、应用、清理及 GitHub 设置。下面的命令仅用于检查模板本身。
+
 克隆模板以检查工程设施；不要将模板作为包发布。
 
 ```bash
+# 克隆仓库
 git clone https://github.com/yaleksandr89/php-package-skeleton.git
+
+# 进入软件包目录
 cd php-package-skeleton
 ```
 <!-- skeleton-clone:end -->
 
 ```bash
+# 安装锁定的版本
 composer install
+
+# 运行全部质量检查
 composer check
 ```
 
@@ -62,9 +72,8 @@ echo (new Example())->repeat('ab', 3);
 
 ## 反馈
 
-- [问题](https://github.com/yaleksandr89/php-package-skeleton/issues)
-- [提问与建议](https://github.com/yaleksandr89/php-package-skeleton/discussions)
-- [私下报告漏洞](https://github.com/yaleksandr89/php-package-skeleton/security/policy)
+- 可复现的错误：[GitHub Issues](https://github.com/yaleksandr89/php-package-skeleton/issues)。
+- 问题和想法：[GitHub Discussions](https://github.com/yaleksandr89/php-package-skeleton/discussions)。
 
 ---
 
