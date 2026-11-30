@@ -16,12 +16,14 @@
 | [Русский](../../../README.md) | [English](../en/README.md) | [Español](../es/README.md) | [中文](../zh/README.md) | [Français](../fr/README.md) | **Deutsch** |
 
 <!-- skeleton-overview:start -->
-Technische Grundlage für unabhängige Composer-Bibliotheken: PSR-4, typisiertes Beispiel, PHPUnit, PHPStan, PHP-CS-Fixer und GitHub Actions. Die Vorlage selbst wird nicht auf Packagist veröffentlicht.
+Technische Grundlage für unabhängige `Composer`-Bibliotheken: `PSR-4`, typisiertes Beispiel, `PHPUnit`, `PHPStan`, `PHP-CS-Fixer` und `GitHub Actions`. Die Vorlage selbst wird nicht auf `Packagist` veröffentlicht.
 <!-- skeleton-overview:end -->
 
 ## Voraussetzungen
 
-Verbraucher: PHP 8.3–8.6. Vollständige Prüfungen: PHP 8.5, Composer 2 und benötigte Entwicklungs-Erweiterungen (DOM, XML, XMLWriter, mbstring, tokenizer, ctype, filter und iconv). Lokale Testabdeckung erfordert Xdebug oder PCOV.
+- Verbraucher: `PHP 8.3–8.6`.
+- Vollständige Prüfungen: `PHP 8.5`, `Composer 2` und benötigte Entwicklungs-Erweiterungen (`DOM`, `XML`, `XMLWriter`, `mbstring`, `tokenizer`, `ctype`, `filter` und `iconv`).
+- Lokale Testabdeckung erfordert `Xdebug` oder `PCOV`.
 
 ## Schnellstart
 
@@ -31,13 +33,19 @@ Verbraucher: PHP 8.3–8.6. Vollständige Prüfungen: PHP 8.5, Composer 2 und be
 Klonen Sie die Vorlage, um ihre Infrastruktur zu prüfen; veröffentlichen Sie sie nicht als Paket.
 
 ```bash
+# Repository klonen
 git clone https://github.com/yaleksandr89/php-package-skeleton.git
+
+# Ins Paketverzeichnis wechseln
 cd php-package-skeleton
 ```
 <!-- skeleton-clone:end -->
 
 ```bash
+# Fixierte Versionen installieren
 composer install
+
+# Alle Qualitätsprüfungen ausführen
 composer check
 ```
 

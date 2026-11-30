@@ -7,7 +7,27 @@
 | [Русский](https://github.com/yaleksandr89/php-package-skeleton/blob/master/.github/SECURITY.md) | **English** | [Español](https://github.com/yaleksandr89/php-package-skeleton/blob/master/docs/langs/es/SECURITY.md) | [中文](https://github.com/yaleksandr89/php-package-skeleton/blob/master/docs/langs/zh/SECURITY.md) | [Français](https://github.com/yaleksandr89/php-package-skeleton/blob/master/docs/langs/fr/SECURITY.md) | [Deutsch](https://github.com/yaleksandr89/php-package-skeleton/blob/master/docs/langs/de/SECURITY.md) |
 
 <!-- skeleton-security:start -->
-No stable releases are published yet; reports are accepted for the current default branch. The actual security boundary is local file initialization and the supply chain (Composer, CI and source). Do not run the initializer in an untrusted or modified copy. Use GitHub Security → Advisories → Report a vulnerability where available; otherwise request a private channel in a minimal public issue without technical details. Include SHA, PHP/OS, impact, minimal synthetic reproduction and expected/actual behavior. Do not send tokens, private files or exploits. Coordinate disclosure with the maintainer; no fixed SLA or bounty is promised.
-<!-- skeleton-security:end -->
+No stable releases are published yet; reports are accepted for the current default branch.
 
-[Private vulnerability reporting](https://github.com/yaleksandr89/php-package-skeleton/security/advisories/new)
+The actual security boundary is local file initialization and the supply chain (`Composer`, `CI` and source).
+
+Do not run the initializer in an untrusted or modified copy.
+
+## Reporting a vulnerability
+
+Use the [private vulnerability reporting form](https://github.com/yaleksandr89/php-package-skeleton/security/advisories/new) if available.
+
+If the form is unavailable, request a private channel in a public issue without technical details.
+
+Include in your report:
+
+- commit SHA;
+- `PHP` version and operating system;
+- impact;
+- minimal reproduction using synthetic data;
+- expected and actual behavior.
+
+Do not send tokens, private files or exploits.
+
+Coordinate disclosure with the maintainer; no fixed SLA or bounty is promised.
+<!-- skeleton-security:end -->

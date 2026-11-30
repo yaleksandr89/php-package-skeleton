@@ -1,25 +1,47 @@
 # Development
 
-Run commands from the repository root. Track the Composer lockfile generated on PHP 8.5. CI separately resolves fresh dependencies on PHP 8.3–8.6 (Linux and Windows). PHPStan targets PHP 8.3. PHPUnit 12 and 13 share the test suite.
+## Development environment
 
-Run PHP-CS-Fixer on PHP 8.5 for now. Before starting a new package or updating tools, check official support for the latest stable PHP at https://cs.symfony.com/; move the full gate only after compatibility checks. Do not use ignore-platform-reqs or bypass the formatter version check.
+Run commands from the repository root.
+
+- Track `composer.lock` in Git; generate it on `PHP 8.5`.
+- CI resolves fresh dependencies on `PHP 8.3–8.6` on `Linux` and `Windows`.
+- `PHPStan` targets `PHP 8.3`; `PHPUnit 12` and `PHPUnit 13` share the test suite.
+
+> [!NOTE]
+> Before updating tools, check [official PHP-CS-Fixer support](https://cs.symfony.com/) for the latest stable `PHP`. The full quality gate currently runs on `PHP 8.5`. Do not bypass the formatter version check or use `--ignore-platform-reqs`.
 
 ## Commands
 
 ```bash
+# Install the locked versions
 composer install
+
+# Run PHPUnit
 composer test
+
+# Run PHPStan
 composer analyse
+
+# Check code style
 composer cs:check
+
+# Run all quality checks
 composer check
 ```
 
-`composer cs:fix` changes sources; `composer coverage` creates local diagnostics in `.build/` and needs a coverage driver. The other commands check the project; `composer update` changes lockfile and vendor. Do not commit vendor, .build or secrets. Never upload coverage externally.
+## Files and checks
 
-After replacing the example API, update the consumer smoke test in CI. If runtime dependencies are added, review the consumer fixture repository restrictions.
+- `composer cs:fix` changes source files; `composer update` changes `composer.lock` and `vendor/`.
+- `composer coverage` requires a coverage driver and writes its report to `.build/`. Do not upload it to external services.
+- Do not commit `vendor/`, `.build/` or secrets.
 
-## Rules
+When replacing `Example`, update the consumer smoke test in `.github/workflows/ci.yml`. When adding runtime dependencies, review the consumer fixture repository restrictions.
 
-PER-CS 3.1 + PSR-1, strict_types, English identifiers, meaningful RU then EN comments, native types, explicit errors and framework-agnostic core. Add dependencies and architecture only for actual needs. Write deterministic behavior, failure and regression tests.
+## Coding rules
 
-[README](README.md) · [Contributing](CONTRIBUTING.md)
+- Follow `PER-CS 3.1` and `PSR-1`; enable `strict_types`.
+- Use native types, English identifiers and explicit error handling.
+- Write meaningful comments in Russian (`RU:`), followed by equivalent English (`EN:`).
+- Keep the core framework-independent; add dependencies and architecture only when needed.
+- Write deterministic tests for normal behavior, errors and regressions.

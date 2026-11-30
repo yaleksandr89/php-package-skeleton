@@ -16,12 +16,14 @@
 | **Русский** | [English](docs/langs/en/README.md) | [Español](docs/langs/es/README.md) | [中文](docs/langs/zh/README.md) | [Français](docs/langs/fr/README.md) | [Deutsch](docs/langs/de/README.md) |
 
 <!-- skeleton-overview:start -->
-Готовая инженерная основа для независимых Composer-библиотек: PSR-4, типизированный пример, PHPUnit, PHPStan, PHP-CS-Fixer и GitHub Actions. Сам шаблон не публикуется в Packagist.
+Готовая инженерная основа для независимых `Composer`-библиотек: `PSR-4`, типизированный пример, `PHPUnit`, `PHPStan`, `PHP-CS-Fixer` и `GitHub Actions`. Сам шаблон не публикуется в `Packagist`.
 <!-- skeleton-overview:end -->
 
 ## Требования
 
-Для потребителя: PHP 8.3–8.6. Для полного набора проверок: PHP 8.5, Composer 2 и необходимые расширения dev-инструментов (DOM, XML, XMLWriter, mbstring, tokenizer, ctype, filter и iconv). Для локального покрытия нужен Xdebug или PCOV.
+- Для потребителя: `PHP 8.3–8.6`.
+- Для полного набора проверок: `PHP 8.5`, `Composer 2` и необходимые расширения dev-инструментов (`DOM`, `XML`, `XMLWriter`, `mbstring`, `tokenizer`, `ctype`, `filter` и `iconv`).
+- Для локального покрытия нужен `Xdebug` или `PCOV`.
 
 ## Быстрый старт
 
@@ -31,13 +33,19 @@
 Клонируйте шаблон, чтобы проверить его инфраструктуру; не публикуйте его как пакет.
 
 ```bash
+# Скачать репозиторий
 git clone https://github.com/yaleksandr89/php-package-skeleton.git
+
+# Перейти в каталог пакета
 cd php-package-skeleton
 ```
 <!-- skeleton-clone:end -->
 
 ```bash
+# Установить версии из lockfile
 composer install
+
+# Выполнить полный набор проверок
 composer check
 ```
 

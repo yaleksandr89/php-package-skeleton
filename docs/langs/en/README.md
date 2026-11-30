@@ -16,12 +16,14 @@
 | [Русский](../../../README.md) | **English** | [Español](../es/README.md) | [中文](../zh/README.md) | [Français](../fr/README.md) | [Deutsch](../de/README.md) |
 
 <!-- skeleton-overview:start -->
-An engineering foundation for independent Composer libraries: PSR-4, a typed example, PHPUnit, PHPStan, PHP-CS-Fixer and GitHub Actions. The template itself is not published on Packagist.
+An engineering foundation for independent `Composer` libraries: `PSR-4`, a typed example, `PHPUnit`, `PHPStan`, `PHP-CS-Fixer` and `GitHub Actions`. The template itself is not published on `Packagist`.
 <!-- skeleton-overview:end -->
 
 ## Requirements
 
-Consumers: PHP 8.3–8.6. Full checks: PHP 8.5, Composer 2 and required development extensions (DOM, XML, XMLWriter, mbstring, tokenizer, ctype, filter and iconv). Local coverage requires Xdebug or PCOV.
+- Consumers: `PHP 8.3–8.6`.
+- Full checks: `PHP 8.5`, `Composer 2` and required development extensions (`DOM`, `XML`, `XMLWriter`, `mbstring`, `tokenizer`, `ctype`, `filter` and `iconv`).
+- Local coverage requires `Xdebug` or `PCOV`.
 
 ## Quick start
 
@@ -31,13 +33,19 @@ Consumers: PHP 8.3–8.6. Full checks: PHP 8.5, Composer 2 and required developm
 Clone the template to check its infrastructure; do not publish it as a package.
 
 ```bash
+# Clone the repository
 git clone https://github.com/yaleksandr89/php-package-skeleton.git
+
+# Enter the package directory
 cd php-package-skeleton
 ```
 <!-- skeleton-clone:end -->
 
 ```bash
+# Install the locked versions
 composer install
+
+# Run all quality checks
 composer check
 ```
 

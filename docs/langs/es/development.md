@@ -1,25 +1,47 @@
 # Desarrollo
 
-Ejecute desde la raíz. Versione el lockfile generado con PHP 8.5. CI resuelve dependencias recientes en PHP 8.3–8.6 (Linux y Windows). PHPStan apunta a PHP 8.3. PHPUnit 12 y 13 comparten las pruebas.
+## Entorno de desarrollo
 
-Por ahora ejecute PHP-CS-Fixer con PHP 8.5. Antes de iniciar un paquete o actualizar herramientas, verifique el soporte oficial de PHP estable más reciente en https://cs.symfony.com/; tras comprobar compatibilidad, cambie el control completo. No use ignore-platform-reqs ni omita la comprobación de versión.
+Ejecute los comandos desde la raíz del repositorio.
+
+- Versione `composer.lock` en Git; genérelo con `PHP 8.5`.
+- CI resuelve dependencias recientes en `PHP 8.3–8.6` en `Linux` y `Windows`.
+- `PHPStan` apunta a `PHP 8.3`; `PHPUnit 12` y `PHPUnit 13` comparten las pruebas.
+
+> [!NOTE]
+> Antes de actualizar las herramientas, compruebe la [compatibilidad oficial de PHP-CS-Fixer](https://cs.symfony.com/) con la última versión estable de `PHP`. Los controles completos se ejecutan por ahora con `PHP 8.5`. No omita la comprobación de versión ni use `--ignore-platform-reqs`.
 
 ## Comandos
 
 ```bash
+# Instalar las versiones fijadas
 composer install
+
+# Ejecutar PHPUnit
 composer test
+
+# Ejecutar PHPStan
 composer analyse
+
+# Comprobar el estilo del código
 composer cs:check
+
+# Ejecutar todos los controles de calidad
 composer check
 ```
 
-`composer cs:fix` modifica fuentes; `composer coverage` genera diagnóstico local en `.build/` y requiere un controlador de cobertura. Los demás comprueban el proyecto; `composer update` modifica lockfile y vendor. No incluya vendor, .build ni secretos. No suba cobertura a servicios externos.
+## Archivos y comprobaciones
 
-Tras sustituir la API de ejemplo, actualice la prueba consumer de CI. Si añade dependencias de ejecución, revise las restricciones de repositorios del consumidor.
+- `composer cs:fix` modifica el código; `composer update` cambia `composer.lock` y `vendor/`.
+- `composer coverage` requiere un controlador de cobertura y escribe el informe en `.build/`. No lo envíe a servicios externos.
+- No incluya `vendor/`, `.build/` ni secretos en commits.
 
-## Reglas
+Al reemplazar `Example`, actualice la prueba de consumo en `.github/workflows/ci.yml`. Si añade dependencias de ejecución, revise las restricciones de repositorios del consumidor.
 
-PER-CS 3.1 + PSR-1, strict_types, identificadores ingleses, comentarios significativos RU y luego EN, tipos nativos, errores explícitos y núcleo independiente de frameworks. Añada dependencias y arquitectura solo por necesidad real. Pruebas deterministas de comportamiento, errores y regresiones.
+## Reglas de desarrollo
 
-[README](README.md) · [Contribuir](CONTRIBUTING.md)
+- Siga `PER-CS 3.1` y `PSR-1`; active `strict_types`.
+- Use tipos nativos, identificadores en inglés y tratamiento explícito de errores.
+- Escriba comentarios útiles en ruso (`RU:`), seguidos del equivalente en inglés (`EN:`).
+- Mantenga el núcleo independiente de frameworks; añada dependencias y arquitectura solo si son necesarias.
+- Escriba pruebas deterministas del comportamiento normal, errores y regresiones.

@@ -1,25 +1,47 @@
 # 开发
 
-在仓库根目录运行命令。跟踪用 PHP 8.5 生成的 Composer lockfile。CI 在 PHP 8.3–8.6（Linux 和 Windows）分别解析最新兼容依赖。PHPStan 以 PHP 8.3 为目标。PHPUnit 12 和 13 共用测试集。
+## 开发环境
 
-目前在 PHP 8.5 运行 PHP-CS-Fixer。开始新软件包或更新工具前，请在 https://cs.symfony.com/ 核实对最新稳定 PHP 的官方支持；兼容性验证后才迁移完整检查。不要使用 ignore-platform-reqs 或绕过格式化工具版本检查。
+在仓库根目录执行命令。
+
+- 将 `composer.lock` 纳入 Git 版本控制；使用 `PHP 8.5` 生成。
+- CI 在 `Linux` 和 `Windows` 上为 `PHP 8.3–8.6` 解析最新兼容依赖。
+- `PHPStan` 以 `PHP 8.3` 为目标；`PHPUnit 12` 和 `PHPUnit 13` 共用测试集。
+
+> [!NOTE]
+> 更新工具前，请查看 [PHP-CS-Fixer 官方支持情况](https://cs.symfony.com/)，确认是否支持最新稳定版 `PHP`。目前完整检查在 `PHP 8.5` 上执行。不要绕过版本检查，也不要使用 `--ignore-platform-reqs`。
 
 ## 命令
 
 ```bash
+# 安装锁定的版本
 composer install
+
+# 运行 PHPUnit
 composer test
+
+# 运行 PHPStan
 composer analyse
+
+# 检查代码风格
 composer cs:check
+
+# 运行全部质量检查
 composer check
 ```
 
-`composer cs:fix` 修改源文件；`composer coverage` 在 `.build/` 生成本地诊断且需要覆盖率驱动。其他命令检查项目；`composer update` 修改 lockfile 和 vendor。不要提交 vendor、.build 或秘密。不要向外部上传覆盖率。
+## 文件与检查
 
-替换示例 API 后，更新 CI 中的 consumer smoke test。如添加运行时依赖，请重新检查 consumer fixture 的仓库限制。
+- `composer cs:fix` 修改源文件；`composer update` 修改 `composer.lock` 和 `vendor/`。
+- `composer coverage` 需要覆盖率驱动，报告写入 `.build/`。不要上传到外部服务。
+- 不要提交 `vendor/`、`.build/` 或秘密。
 
-## 规则
+替换 `Example` 时更新 `.github/workflows/ci.yml` 中的 consumer smoke test；新增运行时依赖时检查 consumer fixture 的仓库限制。
 
-PER-CS 3.1 + PSR-1、strict_types、英文标识符、有意义的 RU 后 EN 注释、原生类型、明确错误、与框架无关的核心。仅在实际需要时增加依赖和架构。编写确定性的行为、错误和回归测试。
+## 开发规则
 
-[README](README.md) · [参与贡献](CONTRIBUTING.md)
+- 遵循 `PER-CS 3.1` 和 `PSR-1`，启用 `strict_types`。
+- 使用原生类型、英文标识符和明确的错误处理。
+- 有意义的注释先写俄文（`RU:`），再写等义英文（`EN:`）。
+- 保持核心与框架无关；仅在确有需要时添加依赖与架构。
+- 编写确定性的正常行为、错误和回归测试。

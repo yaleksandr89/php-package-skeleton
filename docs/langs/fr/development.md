@@ -1,25 +1,47 @@
 # Développement
 
-Exécutez depuis la racine. Versionnez le lockfile Composer généré avec PHP 8.5. CI résout séparément les dépendances récentes compatibles sous PHP 8.3–8.6 (Linux et Windows). PHPStan cible PHP 8.3. PHPUnit 12 et 13 partagent les tests.
+## Environnement de développement
 
-Exécutez PHP-CS-Fixer sous PHP 8.5 pour l’instant. Avant un nouveau paquet ou une mise à jour des outils, vérifiez la prise en charge officielle du dernier PHP stable sur https://cs.symfony.com/ ; migrez le contrôle complet après vérification de compatibilité. N’utilisez pas ignore-platform-reqs et ne contournez pas le contrôle de version du formateur.
+Exécutez les commandes depuis la racine du dépôt.
+
+- Versionnez `composer.lock` dans Git ; générez-le sous `PHP 8.5`.
+- CI résout les dépendances récentes sous `PHP 8.3–8.6` sur `Linux` et `Windows`.
+- `PHPStan` cible `PHP 8.3` ; `PHPUnit 12` et `PHPUnit 13` partagent les tests.
+
+> [!NOTE]
+> Avant de mettre à jour les outils, vérifiez la [prise en charge officielle par PHP-CS-Fixer](https://cs.symfony.com/) du dernier `PHP` stable. Le contrôle complet tourne actuellement sous `PHP 8.5`. Ne contournez pas le contrôle de version et n’utilisez pas `--ignore-platform-reqs`.
 
 ## Commandes
 
 ```bash
+# Installer les versions verrouillées
 composer install
+
+# Exécuter PHPUnit
 composer test
+
+# Exécuter PHPStan
 composer analyse
+
+# Vérifier le style du code
 composer cs:check
+
+# Exécuter tous les contrôles de qualité
 composer check
 ```
 
-`composer cs:fix` modifie les sources ; `composer coverage` génère un diagnostic local dans `.build/` et nécessite un pilote de couverture. Les autres commandes vérifient le projet ; `composer update` modifie lockfile et vendor. Ne commitez ni vendor, ni .build, ni secrets. N’envoyez pas la couverture à un service externe.
+## Fichiers et contrôles
 
-Après remplacement de l’API exemple, actualisez le test consumer en CI. Si des dépendances d’exécution sont ajoutées, revoyez les restrictions de dépôts du consommateur.
+- `composer cs:fix` modifie les sources ; `composer update` modifie `composer.lock` et `vendor/`.
+- `composer coverage` exige un pilote de couverture et écrit le rapport dans `.build/`. Ne le transmettez pas à un service externe.
+- Ne commitez ni `vendor/`, ni `.build/`, ni secrets.
 
-## Règles
+Au remplacement de `Example`, actualisez le test consumer dans `.github/workflows/ci.yml`. Si vous ajoutez des dépendances d’exécution, revoyez les restrictions des dépôts du consommateur.
 
-PER-CS 3.1 + PSR-1, strict_types, identifiants anglais, commentaires utiles RU puis EN, types natifs, erreurs explicites et cœur indépendant des frameworks. Ajoutez dépendances et architecture uniquement pour un besoin réel. Tests déterministes des comportements, erreurs et régressions.
+## Règles de développement
 
-[README](README.md) · [Contribuer](CONTRIBUTING.md)
+- Respectez `PER-CS 3.1` et `PSR-1` ; activez `strict_types`.
+- Utilisez les types natifs, des identifiants anglais et une gestion explicite des erreurs.
+- Rédigez les commentaires utiles en russe (`RU:`), puis leur équivalent anglais (`EN:`).
+- Gardez le cœur indépendant des frameworks ; ajoutez dépendances et architecture uniquement si nécessaire.
+- Écrivez des tests déterministes des comportements normaux, erreurs et régressions.
