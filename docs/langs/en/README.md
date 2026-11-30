@@ -72,9 +72,8 @@ echo (new Example())->repeat('ab', 3);
 
 ## Feedback
 
-- [Issues](https://github.com/yaleksandr89/php-package-skeleton/issues)
-- [Questions and ideas](https://github.com/yaleksandr89/php-package-skeleton/discussions)
-- [Private vulnerability reporting](https://github.com/yaleksandr89/php-package-skeleton/security/policy)
+- Reproducible bugs: [GitHub Issues](https://github.com/yaleksandr89/php-package-skeleton/issues).
+- Questions and ideas: [GitHub Discussions](https://github.com/yaleksandr89/php-package-skeleton/discussions).
 
 ---
 

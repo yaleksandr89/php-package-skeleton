@@ -70,11 +70,10 @@ echo (new Example())->repeat('ab', 3);
 - [Mitwirken](CONTRIBUTING.md)
 - [Sicherheitsrichtlinie](SECURITY.md)
 
-## Rückmeldungen
+## Feedback
 
-- [Fehler](https://github.com/yaleksandr89/php-package-skeleton/issues)
-- [Fragen und Ideen](https://github.com/yaleksandr89/php-package-skeleton/discussions)
-- [Private Meldung von Schwachstellen](https://github.com/yaleksandr89/php-package-skeleton/security/policy)
+- Reproduzierbare Fehler: [GitHub Issues](https://github.com/yaleksandr89/php-package-skeleton/issues).
+- Fragen und Ideen: [GitHub Discussions](https://github.com/yaleksandr89/php-package-skeleton/discussions).
 
 ---
 

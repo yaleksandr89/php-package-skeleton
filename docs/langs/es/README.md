@@ -70,11 +70,10 @@ echo (new Example())->repeat('ab', 3);
 - [Contribuir](CONTRIBUTING.md)
 - [Política de seguridad](SECURITY.md)
 
-## Comentarios
+## Comentarios y soporte
 
-- [Incidencias](https://github.com/yaleksandr89/php-package-skeleton/issues)
-- [Preguntas e ideas](https://github.com/yaleksandr89/php-package-skeleton/discussions)
-- [Notificación privada de vulnerabilidades](https://github.com/yaleksandr89/php-package-skeleton/security/policy)
+- Errores reproducibles: [GitHub Issues](https://github.com/yaleksandr89/php-package-skeleton/issues).
+- Preguntas e ideas: [GitHub Discussions](https://github.com/yaleksandr89/php-package-skeleton/discussions).
 
 ---
 
