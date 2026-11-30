@@ -26,6 +26,8 @@
 ## 快速开始
 
 <!-- skeleton-clone:start -->
+**创建新库？** 请阅读[分步指南](getting-started.md)：Local-first 或 GitHub-first、预览、应用、清理及 GitHub 设置。下面的命令仅用于检查模板本身。
+
 克隆模板以检查工程设施；不要将模板作为包发布。
 
 ```bash

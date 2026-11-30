@@ -26,6 +26,8 @@ Consumers: PHP 8.3–8.6. Full checks: PHP 8.5, Composer 2 and required developm
 ## Quick start
 
 <!-- skeleton-clone:start -->
+**Creating a new library?** Follow the [step-by-step guide](getting-started.md): Local-first or GitHub-first, preview, apply, cleanup and GitHub settings. The commands below are only for checking the template itself.
+
 Clone the template to check its infrastructure; do not publish it as a package.
 
 ```bash

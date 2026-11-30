@@ -26,6 +26,8 @@ Verbraucher: PHP 8.3–8.6. Vollständige Prüfungen: PHP 8.5, Composer 2 und be
 ## Schnellstart
 
 <!-- skeleton-clone:start -->
+**Neue Bibliothek erstellen?** Folgen Sie der [Schritt-für-Schritt-Anleitung](getting-started.md): Local-first oder GitHub-first, Vorschau, Anwenden, Bereinigung und GitHub-Einstellungen. Die folgenden Befehle prüfen nur die Vorlage selbst.
+
 Klonen Sie die Vorlage, um ihre Infrastruktur zu prüfen; veröffentlichen Sie sie nicht als Paket.
 
 ```bash

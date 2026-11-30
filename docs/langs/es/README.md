@@ -26,6 +26,8 @@ Consumidores: PHP 8.3–8.6. Comprobaciones completas: PHP 8.5, Composer 2 y ext
 ## Inicio rápido
 
 <!-- skeleton-clone:start -->
+**¿Va a crear una biblioteca?** Siga la [guía paso a paso](getting-started.md): Local-first o GitHub-first, vista previa, aplicación, limpieza y configuración de GitHub. Los comandos siguientes solo comprueban la plantilla.
+
 Clone la plantilla para comprobar su infraestructura; no la publique como paquete.
 
 ```bash

@@ -26,6 +26,8 @@ Consommateurs : PHP 8.3–8.6. Vérifications complètes : PHP 8.5, Composer 2 e
 ## Démarrage rapide
 
 <!-- skeleton-clone:start -->
+**Vous créez une bibliothèque ?** Suivez le [guide pas à pas](getting-started.md) : Local-first ou GitHub-first, prévisualisation, application, nettoyage et réglages GitHub. Les commandes suivantes vérifient uniquement le modèle.
+
 Clonez le modèle pour vérifier son infrastructure ; ne le publiez pas comme paquet.
 
 ```bash
