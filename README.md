@@ -5,9 +5,7 @@
 [![PHP](https://img.shields.io/badge/PHP-8.3%20%7C%208.4%20%7C%208.5%20%7C%208.6-777BB4?style=flat-square)](https://www.php.net/)
 [![License](https://img.shields.io/badge/license-MIT-brightgreen?style=flat-square)](LICENSE)
 
-<!-- skeleton-cover:start -->
 ![PHP Package Skeleton — основа Composer-библиотеки](docs/assets/php-package-skeleton-readme-cover.png)
-<!-- skeleton-cover:end -->
 
 ## Выберите язык
 

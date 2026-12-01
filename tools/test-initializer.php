@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SkeletonInitializerTest;
 
 use RuntimeException;
-use stdClass;
 use Throwable;
 
 const SOURCES = [
@@ -358,12 +357,6 @@ function decoded(string $json): array
  */
 function verifyDerived(Fixture $fixture, array $sources, array $tokens, string $description, bool $external): void
 {
-    $map = decoded($sources['tools/initialization-map.json']);
-    $entries = $map['files'];
-    if (!is_array($entries)) {
-        throw new RuntimeException('Missing expected map files.');
-    }
-
     $snapshot = $fixture->snapshot();
     $original = decoded($sources['composer.json']);
     $url = $tokens['@@GITHUB_URL@@'];
@@ -373,12 +366,12 @@ function verifyDerived(Fixture $fixture, array $sources, array $tokens, string $
     $expected['description'] = $description;
     $expected['homepage'] = $url;
     $expected['keywords'] = ['php', 'composer'];
-    $expected['support'] = [
+    $expected['support'] = array_replace(is_array($original['support']) ? $original['support'] : [], [
         'issues' => $url . '/issues',
         'source' => $url,
         'forum' => $url . '/discussions',
         'security' => $url . '/security/policy',
-    ];
+    ]);
     $expected['autoload'] = ['psr-4' => [$namespace . '\\' => 'src/']];
     $expected['autoload-dev'] = ['psr-4' => [$namespace . '\\Tests\\' => 'tests/']];
     if ($external) {
@@ -405,21 +398,21 @@ function verifyDerived(Fixture $fixture, array $sources, array $tokens, string $
             continue;
         }
 
-        $entry = $entries[$relative] ?? null;
-        if ($entry !== null) {
-            if (!is_array($entry) || !is_string($entry['content'] ?? null)) {
-                throw new RuntimeException('Invalid test map entry: ' . $relative);
-            }
-
-            $source = strtr($entry['content'], $tokens);
-            requireCondition(!str_contains($source, '@@'), 'Unresolved token: ' . $relative);
-            foreach (['php-package-skeleton-readme-cover.png', 'yaleksandr89/php-package-skeleton', 'Yaleksandr\\PhpPackageSkeleton', 'skeleton-only:'] as $stale) {
-                $quoted = preg_quote($stale, '~');
-                requireCondition(preg_match('~' . $quoted . '(?![a-z0-9_.-])~i', $source) === 0, 'Stale template identity in ' . $relative);
-            }
+        if (in_array($relative, [
+            '.editorconfig', '.gitattributes', '.github/FUNDING.yml', '.github/PULL_REQUEST_TEMPLATE.md', '.gitignore',
+            'LICENSE', 'composer.lock', ...REMOVALS, '.git',
+        ], true) || basename($relative) === 'development.md') {
+            requireCondition(($snapshot['file:' . $relative] ?? null) === hash('sha256', $source), 'Unexpected bytes at ' . $relative);
+            continue;
         }
 
-        requireCondition(($snapshot['file:' . $relative] ?? null) === hash('sha256', $source), 'Unexpected bytes at ' . $relative);
+        $actual = readSource($fixture->root, $relative);
+        foreach (['yaleksandr89/php-package-skeleton', 'Yaleksandr\PhpPackageSkeleton', 'skeleton-only:'] as $stale) {
+            requireCondition(
+                preg_match('~' . preg_quote($stale, '~') . '(?![a-z0-9_.-])~i', $actual) === 0,
+                'Stale template identity in ' . $relative,
+            );
+        }
     }
 
     foreach ($expectedEntries as $relative => $names) {
@@ -428,11 +421,57 @@ function verifyDerived(Fixture $fixture, array $sources, array $tokens, string $
         requireCondition(($snapshot['dir:' . $relative] ?? null) === implode("\n", $names), 'Unexpected fixture directory contents: ' . $relative);
     }
 
+    foreach ([
+        'ru' => ['Начало работы', 'стартовый код независимой', 'Потенциальные уязвимости', 'Обновить зависимости и lockfile'],
+        'de' => ['Erste Schritte', 'den Startcode', 'Mögliche Schwachstellen', 'Abhängigkeiten und Lockfile aktualisieren'],
+        'en' => ['Getting started', 'starter code for an independent', 'Potential vulnerabilities', 'Refresh dependencies and the lockfile'],
+        'es' => ['Primeros pasos', 'código inicial', 'Las vulnerabilidades potenciales', 'Actualizar dependencias y lockfile'],
+        'fr' => ['Premiers pas', 'le code initial', 'Les vulnérabilités potentielles', 'Actualiser les dépendances et le lockfile'],
+        'zh' => ['开始使用', '初始代码', '潜在漏洞', '更新依赖及 lockfile'],
+    ] as $locale => [$label, $overview, $securityIntro, $quickStart]) {
+        $base = 'docs/langs/' . $locale . '/';
+        $readmePath = $locale === 'ru' ? 'README.md' : $base . 'README.md';
+        $securityPath = $locale === 'ru' ? '.github/SECURITY.md' : $base . 'SECURITY.md';
+        $readme = readSource($fixture->root, $readmePath);
+        $security = readSource($fixture->root, $securityPath);
+        $guide = readSource($fixture->root, $base . 'getting-started.md');
+        $originalReadme = str_replace("\r\n", "\n", $sources[$readmePath]);
+        $normalizedReadme = str_replace("\r\n", "\n", $readme);
+        $guideTarget = $locale === 'ru' ? 'docs/langs/ru/getting-started.md' : 'getting-started.md';
+        requireCondition(
+            (!str_starts_with($originalReadme, "# PHP Package Skeleton\n")
+                || str_starts_with($normalizedReadme, '# ' . $tokens['@@DISPLAY@@'] . "\n"))
+            && (preg_match('~^[ \t]*-[ \t]+\[[^\]\r\n]+\]\(' . preg_quote($guideTarget, '~') . '\)~m', $originalReadme) !== 1
+                || str_contains($readme, '[' . $label . '](' . $guideTarget . ')'))
+            && (!str_contains($originalReadme, '<!-- skeleton-overview:start -->') || str_contains($readme, $overview))
+            && (!str_contains($originalReadme, '<!-- skeleton-clone:start -->')
+                || (str_contains($readme, 'git clone ' . $url . '.git')
+                    && str_contains($normalizedReadme, "\ncd " . $tokens['@@REPO@@'] . "\n")))
+            && (!str_contains($originalReadme, 'use Yaleksandr\PhpPackageSkeleton\Example;')
+                || str_contains($readme, 'use ' . $namespace . '\Example;'))
+            && !str_contains($readme, 'php-package-skeleton-readme-cover.png') && !str_contains($readme, '<!-- skeleton-'),
+            'Unexpected derived README: ' . $readmePath,
+        );
+        requireCondition(
+            str_contains($security, $securityIntro) && str_contains($security, $url . '/security/advisories/new')
+            && !str_contains($security, 'skeleton-security:'),
+            'Unexpected derived security policy: ' . $securityPath,
+        );
+        requireCondition(
+            str_contains($guide, $quickStart) && str_contains($guide, 'composer update --prefer-dist')
+            && str_contains($guide, '| Template repository | OFF |') && !str_contains($guide, 'Template initialization')
+            && !str_contains($guide, 'skeleton-only:'),
+            'Unexpected derived getting-started guide: ' . $base,
+        );
+    }
+
     $workflow = readSource($fixture->root, '.github/workflows/ci.yml');
     $branch = $tokens['@@BRANCH@@'];
     requireCondition(
         substr_count($workflow, "branches: ['$branch']") === 2 && str_contains($workflow, 'workflow_dispatch:')
-        && str_contains($workflow, 'Install library without development dependencies') && !str_contains($workflow, "  template:\n"),
+        && str_contains($workflow, 'Install library without development dependencies') && !str_contains($workflow, "  template:\n")
+        && str_contains($workflow, "'" . $tokens['@@PACKAGE@@'] . "' => 'dev-smoke'")
+        && str_contains($workflow, 'new ' . $namespace . '\Example()'),
         'Unexpected derived CI triggers or jobs.',
     );
     requireCondition(
@@ -475,14 +514,14 @@ function testDefault(Fixture $fixture, array $sources): void
     invoke($fixture, [...DEFAULT_ARGS, '--apply'], 0, 'Initialization applied.');
     verifyDerived($fixture, $sources, smokeTokens(), 'A sample library.', false);
     $after = $fixture->snapshot();
-    invoke($fixture, [...DEFAULT_ARGS, '--apply'], 1, 'Original content differs: composer.json');
+    invoke($fixture, [...DEFAULT_ARGS, '--apply'], 1, 'Unexpected Composer identity');
     requireCondition($fixture->snapshot() === $after, 'Repeat attempt changed the derived package.');
 
-    echo "PASS defaults, help, preview, no-Git apply, exact changes and repeat rejection\n";
+    echo "PASS defaults, help, preview, no-Git apply, derived behavior and repeat rejection\n";
 }
 
 /** @param array<string, string> $sources */
-function testInteractive(Fixture $fixture, array $sources): void
+function testInteractive(Fixture $fixture, Fixture $scratch, array $sources): void
 {
     $fixture->add('.git', 'Synthetic checkout marker.');
     $before = $fixture->snapshot();
@@ -493,6 +532,36 @@ function testInteractive(Fixture $fixture, array $sources): void
 
     invoke($fixture, [], 1, 'Incomplete interactive input.', "\ninteractive-sample\n");
     requireCondition($fixture->snapshot() === $before, 'Incomplete interactive mode changed files.');
+    // RU: Меняем файл после предпросмотра, перед чтением подтверждения.
+    // EN: Edit the file after preview, before reading confirmation.
+    $scratch->add('confirmation-edit.php', <<<'PHPFILE'
+        <?php
+
+        declare(strict_types=1);
+
+        namespace SkeletonInitializer;
+
+        function fgets(mixed $stream, int $length): string|false
+        {
+            static $prompts = 0;
+            if (++$prompts === 8) {
+                file_put_contents(__DIR__ . '/interactive/README.md', '');
+            }
+
+            return \fgets($stream, $length);
+        }
+        PHPFILE);
+    $before = $fixture->snapshot();
+    [$code, $output] = phpProcess($scratch->root, [
+        '-d', 'auto_prepend_file=' . $scratch->root . '/confirmation-edit.php',
+        $fixture->root . '/tools/initialize.php',
+    ], INTERACTIVE . "yes\n");
+    requireCondition($code === 1 && str_contains($output, 'The initialization plan changed after preview.'), 'Confirmation accepted a stale plan: ' . $output);
+    $expected = $before;
+    $expected['file:README.md'] = hash('sha256', '');
+    requireCondition($fixture->snapshot() === $expected, 'Confirmation edit was overwritten or changed another file.');
+    changeFixtureFile($fixture, 'README.md', $sources['README.md']);
+
     invoke($fixture, [], 0, 'Initialization applied.', INTERACTIVE . "yes\n");
     verifyDerived($fixture, $sources + ['.git' => 'Synthetic checkout marker.'], [
         '@@DISPLAY@@' => 'Interactive Sample',
@@ -503,12 +572,14 @@ function testInteractive(Fixture $fixture, array $sources): void
         '@@NAMESPACE@@' => 'Yaleksandr\\InteractiveSample',
     ], 'A sample library.', false);
 
-    echo "PASS interactive apply, decline, confirmation EOF, incomplete input and checkout marker preservation\n";
+    echo "PASS interactive apply, decline, confirmation EOF, stale plan, incomplete input and checkout marker preservation\n";
 }
 
 /** @param array<string, string> $sources */
 function testOverrides(Fixture $fixture, array $sources): void
 {
+    $sources['.github/FUNDING.yml'] .= "\n# Edited external-owner fixture.\n";
+    changeFixtureFile($fixture, '.github/FUNDING.yml', $sources['.github/FUNDING.yml']);
     $before = $fixture->snapshot();
     $externalDefault = invoke($fixture, ['--owner=Acme-Labs', ...DEFAULT_ARGS], 0, 'AcmeLabs\\PhpPackageSkeletonSmoke');
     requireCondition(str_contains($externalDefault, 'acme-labs/php-package-skeleton-smoke'), 'Incorrect normalized external package default.');
@@ -530,7 +601,7 @@ function testOverrides(Fixture $fixture, array $sources): void
         '@@PACKAGE@@' => 'vendor-tools/demo_lib',
         '@@NAMESPACE@@' => 'Demo\\Custom',
     ], $description, true);
-    invoke($fixture, [...$args, '--apply'], 1, 'Original content differs: composer.json');
+    invoke($fixture, [...$args, '--apply'], 1, 'Unexpected Composer identity');
 
     echo "PASS overrides, Composer escaping, alternate-owner attribution and funding removal\n";
 }
@@ -563,33 +634,157 @@ function testRejections(Fixture $fixture, array $sources): void
 
     $mapPath = 'tools/initialization-map.json';
     $originalMap = $sources[$mapPath];
-    $map = json_decode($originalMap, false, 8, JSON_THROW_ON_ERROR);
-    if (!$map instanceof stdClass || !$map->files instanceof stdClass || !$map->files->{'src/Example.php'} instanceof stdClass) {
-        throw new RuntimeException('Unexpected source map structure.');
+    foreach ([
+        '{"schema":2,"locales":{},"../escape":"value"}',
+        '{"schema":1,"locales":{}}',
+        str_replace('"overview":', '"../escape":', $originalMap),
+        str_replace('"zh":', '"xx":', $originalMap),
+        str_replace('@@GITHUB_URL@@', '@@UNKNOWN@@', $originalMap),
+        str_replace('@@GITHUB_URL@@', str_repeat('x', 1024), $originalMap),
+    ] as $invalidMap) {
+        changeFixtureFile($fixture, $mapPath, $invalidMap);
+        expectUnchangedFailure($fixture, 'initialization map');
     }
 
-    $map->files->{'../escape'} = $map->files->{'src/Example.php'};
-    $json = json_encode($map, JSON_THROW_ON_ERROR);
-    changeFixtureFile($fixture, $mapPath, $json);
-    expectUnchangedFailure($fixture, 'Invalid initialization map');
-    unset($map->files->{'../escape'});
-    $map->files->{'src/Example.php'}->content = '@@UNKNOWN@@';
-    changeFixtureFile($fixture, $mapPath, json_encode($map, JSON_THROW_ON_ERROR));
-    expectUnchangedFailure($fixture, 'Unexpected token');
     changeFixtureFile($fixture, $mapPath, $originalMap);
+    $workflowPath = '.github/workflows/ci.yml';
+    $workflow = $sources[$workflowPath];
+    $withoutMarker = str_replace('# skeleton-only:start', '# Missing boundary', $workflow);
+    changeFixtureFile($fixture, $workflowPath, $withoutMarker);
+    expectUnchangedFailure($fixture, 'ambiguous template section');
+    $enclosedJob = str_replace('  # skeleton-only:end', "  extra-job:\n    runs-on: ubuntu-latest\n  # skeleton-only:end", $workflow);
+    changeFixtureFile($fixture, $workflowPath, $enclosedJob);
+    expectUnchangedFailure($fixture, 'Cannot isolate the template CI job');
+    changeFixtureFile($fixture, $workflowPath, $workflow);
 
-    changeFixtureFile($fixture, '.github/FUNDING.yml', "custom: changed\n");
-    expectUnchangedFailure($fixture, 'Original content differs: .github/FUNDING.yml');
-    changeFixtureFile($fixture, '.github/FUNDING.yml', $sources['.github/FUNDING.yml']);
-    changeFixtureFile($fixture, 'README.md', "Modified synthetic README.\n");
-    expectUnchangedFailure($fixture, 'Original content differs: README.md');
-    changeFixtureFile($fixture, 'README.md', $sources['README.md']);
     $fixture->remove('tests/ExampleTest.php');
     expectUnchangedFailure($fixture, 'Missing, linked or unsafe path');
     $fixture->directory('vendor');
     expectUnchangedFailure($fixture, 'vendor already exists');
 
-    echo "PASS malformed input, reserved identities, map/path escapes, unknown tokens, preimages, missing target and vendor rejection\n";
+    echo "PASS malformed input, reserved identities, map/path escapes, unknown tokens, workflow boundaries, missing target and vendor rejection\n";
+}
+
+/** @param array<string, string> $sources */
+function testLiveSource(Fixture $fixture, array $sources): void
+{
+    $addition = "\n<!-- Ordinary @@NOTE@@: master, Example, php-package-skeleton-extra. -->\n";
+    $otherImage = "\n![Unrelated](other.png)\n";
+    $readmes = [];
+    foreach ($sources as $path => $source) {
+        if (basename($path) !== 'README.md') {
+            continue;
+        }
+
+        $lineEnding = $path === 'docs/langs/de/README.md' ? "\r\n" : "\n";
+        $edited = (string) preg_replace('/(<!-- skeleton-overview:start -->\r?\n)[^\r\n]+/', "$1  Edited overview.  ", $source);
+        $edited = (string) preg_replace('/^!\[[^\]\r\n]+\](?=\([^\r\n]*readme-cover\.png\))/m', '![Custom alt text]', $edited);
+        $edited = (string) preg_replace('/^<!-- skeleton-cover:(?:start|end) -->\r?\n/m', '', $edited);
+        if ($path === 'README.md') {
+            $edited = (string) preg_replace('/^(!\[Custom alt text\]\([^\r\n]+\))\r?$/m', "<!-- skeleton-cover:start -->\n$1\n<!-- skeleton-cover:end -->", $edited);
+        } elseif ($path === 'docs/langs/zh/README.md') {
+            $edited = (string) preg_replace('/^!\[Custom alt text\]\([^\r\n]+\)\r?\n/m', '', $edited);
+        }
+
+        $edited = $edited . $otherImage . $addition;
+        if ($lineEnding === "\r\n") {
+            $edited = str_replace("\n", "\r\n", str_replace("\r\n", "\n", $edited));
+        }
+
+        $readmes[$path] = $lineEnding;
+        $sources[$path] = $edited;
+        changeFixtureFile($fixture, $path, $edited);
+    }
+
+    $customCta = '  Custom call to action. 🤘';
+    $enReadme = 'docs/langs/en/README.md';
+    $edited = (string) preg_replace('/^  .*🤘$/m', $customCta, readSource($fixture->root, $enReadme), -1, $count);
+    if ($count === 0) {
+        $edited .= "\n<p align=\"center\">\n$customCta\n</p>\n";
+    }
+
+    $sources[$enReadme] = $edited;
+    changeFixtureFile($fixture, $enReadme, $edited);
+
+    foreach ([
+        '.github/CONTRIBUTING.md' => $addition,
+        'docs/langs/en/SECURITY.md' => $addition,
+        'docs/langs/en/getting-started.md' => $addition,
+        'src/Example.php' => "\n// Synthetic plain Example and master.\n",
+        'phpstan.neon.dist' => "\n# Synthetic configuration extension.\n",
+        '.github/workflows/ci.yml' => "\n# Synthetic workflow comment.\n",
+        'phpunit.xml.dist' => "\n<!-- Synthetic suite comment. -->\n",
+    ] as $path => $extra) {
+        $sources[$path] .= $extra;
+        changeFixtureFile($fixture, $path, $sources[$path]);
+    }
+
+    $sources['.github/FUNDING.yml'] = "custom: ['https://example.invalid/synthetic-funding']\n";
+    changeFixtureFile($fixture, '.github/FUNDING.yml', $sources['.github/FUNDING.yml']);
+    $composer = decoded($sources['composer.json']);
+    $composer['extra'] = ['sample' => ['keep' => 'edited']];
+    $support = $composer['support'];
+    if (!is_array($support)) {
+        throw new RuntimeException('Expected original support object.');
+    }
+
+    $composer['support'] = $support + ['docs' => 'https://example.invalid/synthetic-docs'];
+    $sources['composer.json'] = json_encode($composer, JSON_THROW_ON_ERROR);
+    changeFixtureFile($fixture, 'composer.json', $sources['composer.json']);
+
+    $before = $fixture->snapshot();
+    invoke($fixture, DEFAULT_ARGS, 0, 'No files changed.');
+    requireCondition($fixture->snapshot() === $before, 'Preview modified edited source.');
+    invoke($fixture, [...DEFAULT_ARGS, '--apply'], 0, 'Initialization applied.');
+    verifyDerived($fixture, $sources, smokeTokens(), 'A sample library.', false);
+
+    foreach ($readmes as $path => $lineEnding) {
+        $readme = readSource($fixture->root, $path);
+        requireCondition(
+            str_contains($readme, str_replace("\n", $lineEnding, $otherImage . $addition)) && !str_contains($readme, 'Edited overview.'),
+            'Derived README lost common content or kept template prose: ' . $path,
+        );
+    }
+
+    foreach ([
+        $enReadme => $customCta,
+        '.github/CONTRIBUTING.md' => $addition,
+        'docs/langs/en/SECURITY.md' => $addition,
+        'docs/langs/en/getting-started.md' => $addition,
+        'src/Example.php' => '// Synthetic plain Example and master.',
+        'phpstan.neon.dist' => '# Synthetic configuration extension.',
+        '.github/workflows/ci.yml' => '# Synthetic workflow comment.',
+        'phpunit.xml.dist' => '<!-- Synthetic suite comment. -->',
+    ] as $path => $extra) {
+        requireCondition(str_contains(readSource($fixture->root, $path), $extra), 'Live edit lost: ' . $path);
+    }
+
+    echo "PASS live README, documentation, source, configuration, Composer and same-owner funding edits\n";
+}
+
+/** @param array<string, string> $sources */
+function testUnmarkedReadme(Fixture $fixture, array $sources): void
+{
+    $readmes = [];
+    foreach (array_keys($sources) as $path) {
+        if (basename($path) !== 'README.md') {
+            continue;
+        }
+
+        $content = "# Maintainer heading\n\nCustom clone notes and overview. Example on master. @@KEEP@@\n\n"
+            . "[Source](https://github.com/yaleksandr89/php-package-skeleton/blob/master/src/Example.php)\n";
+        $sources[$path] = $content;
+        $readmes[$path] = str_replace('/php-package-skeleton/blob/master/', '/php-package-skeleton-smoke/blob/trunk/', $content);
+        changeFixtureFile($fixture, $path, $content);
+    }
+
+    invoke($fixture, [...DEFAULT_ARGS, '--branch=trunk', '--apply'], 0, 'Initialization applied.');
+    verifyDerived($fixture, $sources, array_replace(smokeTokens(), ['@@BRANCH@@' => 'trunk']), 'A sample library.', false);
+    foreach ($readmes as $path => $expected) {
+        requireCondition(readSource($fixture->root, $path) === $expected, 'Unmarked README content was not preserved: ' . $path);
+    }
+
+    echo "PASS unmarked README preserved with contextual URL and branch substitution\n";
 }
 
 function changeFixtureFile(Fixture $fixture, string $relative, string $data): void
@@ -691,6 +886,43 @@ function testWriteFailures(Fixture $fixture, Fixture $scratch): void
         }
     }
 
+    // RU: Меняем цель при первой записи во временный файл.
+    // EN: Edit the target during the first temporary write.
+    $scratch->add('staging-edit.php', <<<'PHPFILE'
+        <?php
+
+        declare(strict_types=1);
+
+        namespace SkeletonInitializer;
+
+        function fopen(string $path, string $mode): mixed
+        {
+            static $first = true;
+            if ($first) {
+                $first = false;
+                file_put_contents(dirname($path) . '/CONTRIBUTING.md', "Edit during staging.\n", FILE_APPEND);
+            }
+
+            return \fopen($path, $mode);
+        }
+        PHPFILE);
+    $relative = '.github/CONTRIBUTING.md';
+    $original = readSource($fixture->root, $relative);
+    $expected = $fixture->snapshot();
+    $expected['file:' . $relative] = hash('sha256', $original . "Edit during staging.\n");
+    [$code, $output] = phpProcess($scratch->root, [
+        '-d', 'auto_prepend_file=' . $scratch->root . '/staging-edit.php',
+        $fixture->root . '/tools/initialize.php', ...DEFAULT_ARGS, '--apply',
+    ]);
+    requireCondition(
+        $code === 1 && str_contains($output, 'File changed during initialization: ' . $relative)
+        && str_contains($output, 'Changed: (none)') && str_contains($output, 'Temporary file cleanup: complete'),
+        'Unexpected staging edit diagnostic: ' . $output,
+    );
+    requireCondition($fixture->snapshot() === $expected, 'Staging edit was overwritten, or cleanup left extra files.');
+    changeFixtureFile($fixture, $relative, $original);
+    echo "PASS live target edit during staging preserved with no temporary files left\n";
+
     // RU: Имитируем отказ второй операции rename в отдельном тестовом процессе.
     // EN: Simulate failure of the second rename in a separate test process.
     $scratch->add('rename-failure.php', <<<'PHPFILE'
@@ -716,7 +948,8 @@ function testWriteFailures(Fixture $fixture, Fixture $scratch): void
     ]);
     requireCondition($code === 1 && str_contains($output, 'Cannot replace .github/ISSUE_TEMPLATE/bug_report.yml')
         && str_contains($output, "Changed: .github/CONTRIBUTING.md\nPending: .github/ISSUE_TEMPLATE/bug_report.yml")
-        && str_contains($output, 'Temporary file cleanup: complete'), 'Unexpected partial write diagnostic: ' . $output);
+        && str_contains($output, 'Temporary file cleanup: complete')
+        && str_contains($output, 'Partial initialization:'), 'Unexpected partial write diagnostic: ' . $output);
     $after = $fixture->snapshot();
     $changed = 'file:.github/CONTRIBUTING.md';
     requireCondition(($before[$changed] ?? null) !== ($after[$changed] ?? null), 'First replacement did not publish.');
@@ -778,7 +1011,7 @@ function run(array $arguments): void
     $scratch = new Fixture($scratchRoot);
     $fixtures = [];
     try {
-        foreach (['defaults', 'interactive', 'overrides', 'rejections', 'links', 'outside', 'write-failure'] as $name) {
+        foreach (['defaults', 'interactive', 'overrides', 'rejections', 'edited', 'unmarked', 'links', 'outside', 'write-failure'] as $name) {
             $fixtures[$name] = new Fixture($scratchRoot . '/' . $name);
             if ($name !== 'outside') {
                 $fixtures[$name]->populate($sources);
@@ -786,9 +1019,11 @@ function run(array $arguments): void
         }
 
         testDefault($fixtures['defaults'], $sources);
-        testInteractive($fixtures['interactive'], $sources);
+        testInteractive($fixtures['interactive'], $scratch, $sources);
         testOverrides($fixtures['overrides'], $sources);
         testRejections($fixtures['rejections'], $sources);
+        testLiveSource($fixtures['edited'], $sources);
+        testUnmarkedReadme($fixtures['unmarked'], $sources);
         testLinks($fixtures['links'], $fixtures['outside'], $sources);
         testWriteFailures($fixtures['write-failure'], $scratch);
         if ($arguments !== []) {

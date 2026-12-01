@@ -15,7 +15,46 @@ const SKELETON = 'php-package-skeleton';
 const MAP = 'tools/initialization-map.json';
 const FUNDING = '.github/FUNDING.yml';
 const MAX_CONTENT = 65536;
-const MAX_MAP = 262144;
+const MAX_MAP = 16384;
+const MAX_SNIPPET = 1024;
+const LOCALES = [
+    'ru' => [
+        'Если проект оказался полезен, поставьте звезду на GitHub — так его будет проще найти другим разработчикам. 🤘',
+        'Если пакет оказался полезен, поставьте звезду на GitHub — так его будет проще найти другим разработчикам. 🤘',
+        'Сам шаблон также требует эти две проверки:',
+        'Сам шаблон дополнительно выполняет две проверки `Template initialization`; для временного smoke-пакета не создавайте теги или релизы и не публикуйте его.',
+    ],
+    'de' => [
+        'Wenn das Projekt hilfreich war, geben Sie ihm einen Stern auf GitHub, damit andere Entwickler es leichter finden. 🤘',
+        'Wenn das Paket hilfreich war, geben Sie ihm einen Stern auf GitHub, damit andere Entwickler es leichter finden. 🤘',
+        'Die Vorlage selbst benötigt zusätzlich diese beiden Checks:',
+        'Die Vorlage selbst führt zwei zusätzliche `Template initialization`-Jobs aus. Smoke-Pakete nicht taggen oder veröffentlichen.',
+    ],
+    'en' => [
+        'If the project was useful, star it on GitHub so other developers can find it more easily. 🤘',
+        'If the package was useful, star it on GitHub so other developers can find it more easily. 🤘',
+        'The template itself also requires these two checks:',
+        'The template itself also runs two `Template initialization` jobs. Do not tag, release or publish a temporary smoke package.',
+    ],
+    'es' => [
+        'Si el proyecto le resultó útil, dele una estrella en GitHub para que otros desarrolladores lo encuentren más fácilmente. 🤘',
+        'Si el paquete le resultó útil, dele una estrella en GitHub para que otros desarrolladores lo encuentren más fácilmente. 🤘',
+        'La plantilla también requiere estas dos comprobaciones:',
+        'La plantilla ejecuta dos jobs adicionales `Template initialization`. No etiquete ni publique un paquete smoke.',
+    ],
+    'fr' => [
+        'Si le projet vous a été utile, attribuez-lui une étoile sur GitHub pour aider les autres développeurs à le trouver. 🤘',
+        'Si le paquet vous a été utile, attribuez-lui une étoile sur GitHub pour aider les autres développeurs à le trouver. 🤘',
+        'Le modèle exige également ces deux contrôles :',
+        'Le modèle exécute deux jobs `Template initialization` supplémentaires. Ne créez ni tag ni Release et ne publiez pas de paquet smoke.',
+    ],
+    'zh' => [
+        '如果这个项目对您有帮助，请在 GitHub 上点亮星标，方便其他开发者找到它。🤘',
+        '如果这个软件包对您有帮助，请在 GitHub 上点亮星标，方便其他开发者找到它。🤘',
+        '模板本身还需要以下两项检查：',
+        '模板本身另有两个 `Template initialization` jobs。不要为临时 smoke 包创建标签、Release 或发布。',
+    ],
+];
 const OPTIONS = ['owner', 'repo', 'package', 'namespace', 'display', 'description', 'branch'];
 const PATHS = [
     '.github/CONTRIBUTING.md',
@@ -112,7 +151,8 @@ function help(): void
                        and dots. No trailing dot, consecutive dots, .lock suffix
                        or ambiguous Git ref names.
 
-        Use a pristine template copy before installing vendor dependencies.
+        Use a trusted, not-yet-initialized template copy without vendor dependencies.
+        Designated template-only sections are replaced using localized starter text.
         The original template identity and example/local-consumer are reserved.
         HELP;
     echo PHP_EOL;
@@ -298,16 +338,6 @@ function readFileChecked(string $root, string $relative, int $limit = MAX_CONTEN
     return $content;
 }
 
-function verifyPreimage(string $root, string $relative, string $sha256): string
-{
-    $content = readFileChecked($root, $relative);
-    if (!hash_equals($sha256, hash('sha256', $content))) {
-        throw new RuntimeException('Original content differs: ' . $relative . '. Use a pristine, uninitialized template.');
-    }
-
-    return $content;
-}
-
 function rejectVendor(string $root): void
 {
     checkNode($root, 0040000);
@@ -318,67 +348,334 @@ function rejectVendor(string $root): void
 
     foreach ($entries as $entry) {
         if ($entry === 'vendor' || (DIRECTORY_SEPARATOR === '\\' && strcasecmp($entry, 'vendor') === 0)) {
-            throw new RuntimeException('vendor already exists. Use a pristine template before installing dependencies.');
+            throw new RuntimeException('vendor already exists. Use a trusted, not-yet-initialized template copy before installing dependencies.');
         }
     }
 }
 
-function validHash(mixed $value): bool
+/**
+ * @param array<string, string> $tokens
+ * @return array<string, array<string, string>>
+ */
+function localizedSnippets(string $root, array $tokens): array
 {
-    return is_string($value) && preg_match('/\A[0-9a-f]{64}\z/D', $value) === 1;
+    $map = json_decode(readFileChecked($root, MAP, MAX_MAP), false, 8, JSON_THROW_ON_ERROR);
+    if (!$map instanceof stdClass || count(get_object_vars($map)) !== 2 || ($map->schema ?? null) !== 2
+        || !($map->locales ?? null) instanceof stdClass || count(get_object_vars($map->locales)) !== count(LOCALES)) {
+        throw new RuntimeException('Invalid initialization map schema or locales.');
+    }
+
+    $fields = ['overview', 'clone', 'securityIntro', 'quickStart', 'gettingStartedLabel'];
+    $locales = [];
+    foreach (array_keys(LOCALES) as $locale) {
+        $entry = $map->locales->{$locale} ?? null;
+        if (!$entry instanceof stdClass || count(get_object_vars($entry)) !== count($fields)) {
+            throw new RuntimeException('Invalid initialization map locale: ' . $locale);
+        }
+
+        foreach ($fields as $field) {
+            $snippet = $entry->{$field} ?? null;
+            if (!is_string($snippet) || trim($snippet) === '' || strlen($snippet) > MAX_SNIPPET
+                || preg_match('/[\x00-\x08\x0B-\x1F\x7F]/', $snippet) === 1
+                || ($field === 'gettingStartedLabel' && preg_match('/[\n\[\]\\\\]/', $snippet) === 1)) {
+                throw new RuntimeException('Invalid initialization map snippet: ' . $locale . '/' . $field);
+            }
+
+            $rendered = $field === 'clone' ? strtr($snippet, $tokens) : $snippet;
+            if (str_contains($rendered, '@@')) {
+                throw new RuntimeException('Unexpected token in initialization map: ' . $locale . '/' . $field);
+            }
+
+            $locales[$locale][$field] = $rendered;
+        }
+    }
+
+    return $locales;
+}
+
+/** @return array{string, string, string, string}|null */
+function markedSection(string $source, string $start, string $end, string $relative): ?array
+{
+    $startPattern = '~^' . preg_quote($start, '~') . '[ \t]*(\r?\n|\z)~m';
+    $endPattern = '~^' . preg_quote($end, '~') . '[ \t]*(\r?\n|\z)~m';
+    $starts = preg_match_all($startPattern, $source, $opening, PREG_OFFSET_CAPTURE);
+    $ends = preg_match_all($endPattern, $source, $closing, PREG_OFFSET_CAPTURE);
+    if ($starts === 0 && $ends === 0) {
+        return null;
+    }
+
+    if ($starts !== 1 || $ends !== 1 || $opening[0][0][1] >= $closing[0][0][1]) {
+        throw new RuntimeException('Missing or ambiguous template section in ' . $relative . '. Check for partial initialization before retrying.');
+    }
+
+    [$startLine, $startOffset] = $opening[0][0];
+    [$endLine, $endOffset] = $closing[0][0];
+    $bodyOffset = $startOffset + strlen($startLine);
+
+    return [
+        substr($source, 0, $startOffset),
+        substr($source, $bodyOffset, $endOffset - $bodyOffset),
+        substr($source, $endOffset + strlen($endLine)),
+        $opening[1][0][0],
+    ];
+}
+
+function markdownSection(string $source, string $marker, string $replacement, string $relative): string
+{
+    $section = markedSection($source, '<!-- ' . $marker . ':start -->', '<!-- ' . $marker . ':end -->', $relative);
+    if ($section === null) {
+        return $source;
+    }
+
+    [$before, , $after, $eol] = $section;
+
+    return $before . str_replace("\n", $eol, $replacement) . $eol . $after;
+}
+
+/** @param array<string, string> $snippets */
+function deriveReadme(string $source, string $relative, string $locale, array $snippets): string
+{
+    foreach (['overview', 'clone'] as $field) {
+        $source = markdownSection($source, 'skeleton-' . $field, $snippets[$field], $relative);
+    }
+
+    $cover = ($locale === 'ru' ? 'docs/assets/' : '../../assets/') . 'php-package-skeleton-readme-cover.png';
+    $image = '!\[(?:\\\\[^\r\n]|[^\]\\\\\r\n])*\]\([ \t]*<?' . preg_quote($cover, '~') . '>?(?:[ \t]+["\'][^\r\n]*?["\'])?[ \t]*\)';
+    $source = (string) preg_replace('~^[ \t]*(?:' . $image . '|<!-- skeleton-cover:(?:start|end) -->)[ \t]*(?:\r?\n|$)~m', '', $source);
+    $source = (string) preg_replace('~' . $image . '~', '', $source);
+
+    $guide = $locale === 'ru' ? 'docs/langs/ru/getting-started.md' : 'getting-started.md';
+    $source = (string) preg_replace_callback(
+        '~^([ \t]*-[ \t]+\[)[^\]\r\n]+(\]\(' . preg_quote($guide, '~') . '\))~m',
+        static fn(array $match): string => $match[1] . $snippets['gettingStartedLabel'] . $match[2],
+        $source,
+    );
+
+    [$oldCta, $newCta] = LOCALES[$locale];
+
+    return (string) preg_replace_callback(
+        '~^(<p align="center">\r?\n)([ \t]*)' . preg_quote($oldCta, '~') . '([ \t]*\r?\n</p>)~m',
+        static fn(array $match): string => $match[1] . $match[2] . $newCta . $match[3],
+        $source,
+    );
+}
+
+function deriveSecurity(string $source, string $relative, string $intro): string
+{
+    $section = markedSection($source, '<!-- skeleton-security:start -->', '<!-- skeleton-security:end -->', $relative);
+    if ($section === null) {
+        return $source;
+    }
+
+    [$before, $body, $after, $eol] = $section;
+    if (preg_match('/^##[ \t]+/m', $body, $match, PREG_OFFSET_CAPTURE) !== 1) {
+        throw new RuntimeException('Cannot locate the security reporting section in ' . $relative);
+    }
+
+    return $before . str_replace("\n", $eol, $intro) . $eol . $eol . substr($body, $match[0][1]) . $after;
+}
+
+function deriveGuide(string $source, string $relative, string $locale, string $quickStart): string
+{
+    $source = markdownSection($source, 'skeleton-only', $quickStart, $relative);
+    [, , $checklistLead, $summary] = LOCALES[$locale];
+    $checklist = <<<'TEXT'
+        ```text
+        ubuntu-latest / PHP 8.5 / Template initialization
+        windows-latest / PHP 8.5 / Template initialization
+        ```
+        TEXT;
+    $source = (string) preg_replace(
+        '~^(?:' . preg_quote($checklistLead, '~') . '[ \t]*\r?\n\r?\n)?'
+        . str_replace("\n", '\r?\n', preg_quote($checklist, '~')) . '[ \t]*(?:\r?\n|$)(?:\r?\n)?~m',
+        '',
+        $source,
+    );
+    $source = (string) preg_replace('~^' . preg_quote($summary, '~') . '[ \t]*(?:\r?\n|$)~m', '', $source);
+
+    return (string) preg_replace('/^(\| Template repository \|) OFF \([^\r\n|]+\); ON \([^\r\n|]+\) \|/m', '$1 OFF |', $source);
+}
+
+function deriveAgents(string $source): string
+{
+    $section = markedSection($source, '<!-- skeleton-only:start -->', '<!-- skeleton-only:end -->', 'AGENTS.md');
+    if ($section !== null) {
+        [$before, , $after] = $section;
+        $before = (string) preg_replace('/^## Template lifecycle[ \t]*\r?\n(?:[ \t]*\r?\n)*\z/m', '', $before);
+        $source = $before . $after;
+    }
+
+    return strtr($source, [
+        'is an independent GitHub template for Composer libraries, not a published Packagist package.' => 'is an independent Composer library in its initial development stage, not yet published on Packagist.',
+        'Never publish the skeleton.' => 'Publish only after explicit owner approval and release gates.',
+    ]);
+}
+
+function deriveWorkflow(string $source, string $branch): string
+{
+    $section = markedSection($source, '  # skeleton-only:start', '  # skeleton-only:end', '.github/workflows/ci.yml');
+    if ($section === null) {
+        throw new RuntimeException('Missing template CI job markers. Check for partial initialization before retrying.');
+    }
+
+    [$before, $job, $after] = $section;
+    $outside = $before . $after;
+    if (preg_match('/^  template:[ \t]*(?:#[^\r\n]*)?\r?\n((?: {4}[^\r\n]*|[ \t]*(?:#[^\r\n]*)?)\r?\n)*+\z/', $job) !== 1
+        || preg_match('/^jobs:[ \t]*(?:#[^\r\n]*)?\r?\n(?:[ \t][^\r\n]*|#[^\r\n]*|\r?)(?:\r?\n(?:[ \t][^\r\n]*|#[^\r\n]*|\r?))*+\z/m', $before) !== 1
+        || preg_match('/\A(?:[ \t]*(?:#[^\r\n]*)?\r?\n)*+(?: {0,2}\S|\s*\z)/', $after) !== 1
+        || preg_match('~^  template:|^[ \t]*(?:- )?(?:run:.*tools/test-initializer\.php|working-directory:[ \t]*\.build/initializer-smoke)~m', $outside) === 1) {
+        throw new RuntimeException('Cannot isolate the template CI job. Check for partial initialization before retrying.');
+    }
+
+    $source = (string) preg_replace_callback(
+        '~^on:[ \t]*(?:#[^\r\n]*)?\r?\n(?:[ \t#][^\r\n]*\r?\n|\r?\n)*+~m',
+        static function (array $trigger) use ($branch): string {
+            $on = $trigger[0];
+            foreach (['pull_request', 'push'] as $event) {
+                $on = (string) preg_replace_callback(
+                    '~^  ' . $event . ':[ \t]*(?:#[^\r\n]*)?\r?\n(?: {4}[^\r\n]*\r?\n|[ \t]*#[^\r\n]*\r?\n|\r?\n)*+~m',
+                    static function (array $block) use ($branch): string {
+                        $filter = '~^(    branches:[ \t]*)\[[ \t]*(?:[A-Za-z0-9._-]+|\'[A-Za-z0-9._-]+\'|"[A-Za-z0-9._-]+")[ \t]*\](?=[ \t]*(?:#|\r?$))~m';
+                        $updated = preg_replace_callback($filter, static fn(array $line): string => $line[1] . "['$branch']", $block[0], -1, $count);
+                        if ($updated === null || $count !== 1) {
+                            throw new RuntimeException('Cannot identify the default branch filter in the CI workflow.');
+                        }
+
+                        return $updated;
+                    },
+                    $on,
+                    -1,
+                    $count,
+                );
+                if ($count !== 1) {
+                    throw new RuntimeException('Cannot identify the CI event: ' . $event);
+                }
+            }
+
+            return $on;
+        },
+        $outside,
+        -1,
+        $count,
+    );
+    if ($count !== 1) {
+        throw new RuntimeException('Cannot identify the CI triggers.');
+    }
+
+    return $source;
+}
+
+/** @param array{owner: string, repo: string, package: string, namespace: string, display: string, description: string, branch: string, url: string} $details */
+function replaceIdentity(string $source, string $relative, array $details): string
+{
+    $identity = OWNER . '/' . SKELETON;
+    $url = 'https://github.com/' . $identity;
+    $branch = $details['branch'];
+    $names = [
+        $url . '/archive/refs/heads/master.zip' => $details['url'] . '/archive/refs/heads/' . $branch . '.zip',
+        $url . '/actions/workflows/ci.yml/badge.svg?branch=master' => $details['url'] . '/actions/workflows/ci.yml/badge.svg?branch=' . $branch,
+        $url . '/blob/master' => $details['url'] . '/blob/' . $branch,
+        $url . '/tree/master' => $details['url'] . '/tree/' . $branch,
+        $url . '.git' => $details['url'] . '.git',
+        $url => $details['url'],
+        'git@github.com:' . $identity . '.git' => 'git@github.com:' . $details['owner'] . '/' . $details['repo'] . '.git',
+        'git@github.com:' . $identity => 'git@github.com:' . $details['owner'] . '/' . $details['repo'],
+        $identity => $details['package'],
+        'Yaleksandr\PhpPackageSkeleton' => $details['namespace'],
+    ];
+    $pattern = '~(?<![A-Za-z0-9_./:-])(?:' . implode('|', array_map(
+        static fn(string $name): string => preg_quote($name, '~'),
+        array_keys($names),
+    )) . ')(?![A-Za-z0-9_-]|\.[A-Za-z0-9_-])~';
+    $source = (string) preg_replace_callback($pattern, static fn(array $match): string => $names[$match[0]], $source);
+
+    if (in_array(basename($relative), ['README.md', 'AGENTS.md'], true)) {
+        return (string) preg_replace_callback(
+            '/^# PHP Package Skeleton(?=[ \t]*(?:\r?$)|: repository agent contract\r?$)/m',
+            static fn(): string => '# ' . $details['display'],
+            $source,
+            1,
+        );
+    }
+
+    return $source;
+}
+
+function orderSampleImports(string $source, string $namespace): string
+{
+    $imports = [
+        'use InvalidArgumentException;',
+        'use PHPUnit\Framework\Attributes\TestDox;',
+        'use PHPUnit\Framework\TestCase;',
+        'use ' . $namespace . '\Example;',
+    ];
+    $block = implode("\n", $imports);
+    sort($imports, SORT_STRING | SORT_FLAG_CASE);
+    $sorted = implode("\n", $imports);
+
+    return str_replace([$block, str_replace("\n", "\r\n", $block)], [$sorted, str_replace("\n", "\r\n", $sorted)], $source);
 }
 
 /**
  * @param array{owner: string, repo: string, package: string, namespace: string, display: string, description: string, branch: string, url: string} $details
- * @return array<string, array{sha256: string, content: string|null}>
+ * @return array<string, array{original: string, content: string|null}>
  */
 function buildPlan(string $root, array $details): array
 {
     rejectVendor($root);
     readFileChecked($root, 'tools/initialize.php');
 
-    $map = json_decode(readFileChecked($root, MAP, MAX_MAP), false, 8, JSON_THROW_ON_ERROR);
-    if (!$map instanceof stdClass || count(get_object_vars($map)) !== 4 || ($map->schema ?? null) !== 1
-        || !is_string($map->composerSha256 ?? null) || !validHash($map->composerSha256)
-        || !is_string($map->fundingSha256 ?? null) || !validHash($map->fundingSha256)
-        || !($map->files ?? null) instanceof stdClass
-        || count(get_object_vars($map->files)) !== count(PATHS)) {
-        throw new RuntimeException('Invalid initialization map schema or file set.');
+    $composerOriginal = readFileChecked($root, 'composer.json');
+    $composer = json_decode($composerOriginal, false, 16, JSON_THROW_ON_ERROR);
+    if (!$composer instanceof stdClass || ($composer->name ?? null) !== OWNER . '/' . SKELETON) {
+        throw new RuntimeException('Unexpected Composer identity. Use a trusted, not-yet-initialized template copy.');
     }
 
-    $composer = json_decode(verifyPreimage($root, 'composer.json', $map->composerSha256), false, 16, JSON_THROW_ON_ERROR);
-    if (!$composer instanceof stdClass || ($composer->name ?? null) !== OWNER . '/' . SKELETON
-        || property_exists($composer, 'version')) {
+    if (property_exists($composer, 'version') || !($composer->support ?? null) instanceof stdClass) {
         throw new RuntimeException('Unexpected original Composer metadata.');
     }
 
-    verifyPreimage($root, FUNDING, $map->fundingSha256);
+    foreach (['autoload' => '', 'autoload-dev' => 'Tests\\'] as $field => $suffix) {
+        $autoload = $composer->{$field} ?? null;
+        $mappings = $autoload instanceof stdClass ? ($autoload->{'psr-4'} ?? null) : null;
+        $old = 'Yaleksandr\PhpPackageSkeleton\\' . $suffix;
+        $new = $details['namespace'] . '\\' . $suffix;
+        if (!$mappings instanceof stdClass || !is_string($mappings->{$old} ?? null) || property_exists($mappings, $new)) {
+            throw new RuntimeException('Unexpected original Composer PSR-4 mapping: ' . $field);
+        }
 
-    $tokens = [
-        '@@DISPLAY@@' => $details['display'],
+        $mappings->{$new} = $mappings->{$old};
+        unset($mappings->{$old});
+    }
+
+    $funding = readFileChecked($root, FUNDING);
+    $locales = localizedSnippets($root, [
         '@@GITHUB_URL@@' => $details['url'],
-        '@@BRANCH@@' => $details['branch'],
         '@@REPO@@' => $details['repo'],
-        '@@PACKAGE@@' => $details['package'],
-        '@@NAMESPACE@@' => $details['namespace'],
-    ];
+    ]);
     $plan = [];
     foreach (PATHS as $relative) {
-        $entry = $map->files->{$relative} ?? null;
-        if (!$entry instanceof stdClass || count(get_object_vars($entry)) !== 2
-            || !is_string($entry->sha256 ?? null) || !validHash($entry->sha256)
-            || !is_string($entry->content ?? null) || $entry->content === ''
-            || strlen($entry->content) > MAX_CONTENT || str_contains($entry->content, "\0")) {
-            throw new RuntimeException('Invalid initialization map entry: ' . $relative);
+        $original = readFileChecked($root, $relative);
+        $source = replaceIdentity($original, $relative, $details);
+        $locale = str_starts_with($relative, 'docs/langs/') ? explode('/', $relative)[2] : 'ru';
+        $snippets = $locales[$locale];
+        $content = match (basename($relative)) {
+            'README.md' => deriveReadme($source, $relative, $locale, $snippets),
+            'SECURITY.md' => deriveSecurity($source, $relative, $snippets['securityIntro']),
+            'getting-started.md' => deriveGuide($source, $relative, $locale, $snippets['quickStart']),
+            'AGENTS.md' => deriveAgents($source),
+            'ci.yml' => deriveWorkflow($source, $details['branch']),
+            '.php-cs-fixer.dist.php' => (string) preg_replace("~(->setFinder\\(Finder::create\\(\\)->in\\(\\[[^\\r\\n]*?)[ \\t]*,[ \\t]*__DIR__[ \\t]*\\.[ \\t]*'/tools'~", '$1', $source),
+            'phpstan.neon.dist' => (string) preg_replace('/(^    paths:[ \t]*\r?\n(?:^ {8}- [^\r\n]*\r?\n)*?)^ {8}- tools[ \t]*\r?\n/m', '$1', $source),
+            'ExampleTest.php' => orderSampleImports($source, $details['namespace']),
+            'phpunit.xml.dist' => str_replace('<testsuite name="' . SKELETON . '">', '<testsuite name="' . $details['repo'] . '">', $source),
+            default => $source,
+        };
+        if (strlen($content) > MAX_CONTENT) {
+            throw new RuntimeException('Oversized replacement: ' . $relative);
         }
 
-        verifyPreimage($root, $relative, $entry->sha256);
-        $content = strtr($entry->content, $tokens);
-        if (str_contains($content, '@@') || strlen($content) > MAX_CONTENT) {
-            throw new RuntimeException('Unexpected token or oversized replacement: ' . $relative);
-        }
-
-        $plan[$relative] = ['sha256' => $entry->sha256, 'content' => $content];
+        $plan[$relative] = ['original' => $original, 'content' => $content];
     }
 
     $url = $details['url'];
@@ -386,27 +683,34 @@ function buildPlan(string $root, array $details): array
     $composer->description = $details['description'];
     $composer->homepage = $url;
     $composer->keywords = ['php', 'composer'];
-    $composer->support = [
-        'issues' => $url . '/issues',
-        'source' => $url,
-        'forum' => $url . '/discussions',
-        'security' => $url . '/security/policy',
-    ];
-    $composer->autoload = ['psr-4' => [$details['namespace'] . '\\' => 'src/']];
-    $composer->{'autoload-dev'} = ['psr-4' => [$details['namespace'] . '\\Tests\\' => 'tests/']];
-    if ($details['owner'] !== OWNER) {
+    $composer->support->issues = $url . '/issues';
+    $composer->support->source = $url;
+    $composer->support->forum = $url . '/discussions';
+    $composer->support->security = $url . '/security/policy';
+    $sameOwner = $details['owner'] === OWNER;
+    if (!$sameOwner) {
         unset($composer->authors, $composer->funding);
-        $plan[FUNDING] = ['sha256' => $map->fundingSha256, 'content' => null];
     }
+
+    $plan[FUNDING] = ['original' => $funding, 'content' => $sameOwner ? $funding : null];
 
     // RU: Публикуем composer.json последним, после остальных замен.
     // EN: Publish composer.json last, after the other replacements.
-    $plan['composer.json'] = [
-        'sha256' => $map->composerSha256,
-        'content' => json_encode($composer, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n",
-    ];
+    $content = json_encode($composer, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n";
+    if (strlen($content) > MAX_CONTENT) {
+        throw new RuntimeException('Oversized replacement: composer.json');
+    }
+
+    $plan['composer.json'] = ['original' => $composerOriginal, 'content' => $content];
 
     return $plan;
+}
+
+function verifyUnchanged(string $root, string $relative, string $original): void
+{
+    if (readFileChecked($root, $relative) !== $original) {
+        throw new RuntimeException('File changed during initialization: ' . $relative);
+    }
 }
 
 /** @param resource $stream */
@@ -431,7 +735,7 @@ function writeReplacement($stream, string $relative, string $content): void
     }
 }
 
-/** @param array<string, array{sha256: string, content: string|null}> $plan */
+/** @param array<string, array{original: string, content: string|null}> $plan */
 function applyPlan(string $root, array $plan): void
 {
     $temporary = [];
@@ -439,7 +743,7 @@ function applyPlan(string $root, array $plan): void
     try {
         rejectVendor($root);
         foreach ($plan as $relative => $entry) {
-            if ($entry['content'] === null) {
+            if ($entry['content'] === null || $entry['content'] === $entry['original']) {
                 continue;
             }
 
@@ -455,7 +759,15 @@ function applyPlan(string $root, array $plan): void
         }
 
         foreach ($plan as $relative => $entry) {
-            verifyPreimage($root, $relative, $entry['sha256']);
+            verifyUnchanged($root, $relative, $entry['original']);
+        }
+
+        foreach ($plan as $relative => $entry) {
+            verifyUnchanged($root, $relative, $entry['original']);
+            if ($entry['content'] === $entry['original']) {
+                continue;
+            }
+
             $target = $root . '/' . $relative;
             if ($entry['content'] === null) {
                 if (!@unlink($target)) {
@@ -487,11 +799,13 @@ function applyPlan(string $root, array $plan): void
             }
         }
 
-        $pending = array_diff(array_keys($plan), $changed);
+        $writes = array_filter($plan, static fn(array $entry): bool => $entry['content'] !== $entry['original']);
+        $pending = array_diff(array_keys($writes), $changed);
         $cleanup = $cleanupFailures === [] ? 'complete' : implode('; ', $cleanupFailures);
         throw new RuntimeException(
             $failure->getMessage() . "\nChanged: " . ($changed === [] ? '(none)' : implode(', ', $changed))
-            . "\nPending: " . implode(', ', $pending) . "\nTemporary file cleanup: " . $cleanup,
+            . "\nPending: " . implode(', ', $pending) . "\nTemporary file cleanup: " . $cleanup
+            . ($changed === [] ? '' : "\nPartial initialization: review the changed files before any recovery."),
             0,
             $failure,
         );
@@ -524,7 +838,9 @@ function run(array $arguments): int
     }
 
     foreach ($plan as $relative => $entry) {
-        echo ($entry['content'] === null ? '  Remove ' : '  Replace ') . $relative . PHP_EOL;
+        if ($entry['content'] !== $entry['original']) {
+            echo ($entry['content'] === null ? '  Remove ' : '  Replace ') . $relative . PHP_EOL;
+        }
     }
 
     echo "After applying, refresh composer.lock on PHP 8.5 before the first derived check.\n";
